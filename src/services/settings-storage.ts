@@ -3,9 +3,8 @@
  *
  * This module belongs to the application's browser services layer and is
  * intentionally independent of React and UI components. It reads and writes
- * only the `PasswordConfiguration` fields supported by the password generator,
- * using a versioned JSON wrapper in `localStorage` or any compatible
- * `StorageLike` implementation.
+ * the approved password-generator configuration and theme preference using a
+ * versioned JSON wrapper in `localStorage` or any compatible `StorageLike`.
  *
  * Loading is defensive: malformed JSON, unsupported schemas, missing fields,
  * incorrect types, and invalid configurations fall back to
@@ -40,12 +39,20 @@ import type {
 import {
   validatePasswordConfiguration,
 } from "../features/password-generator/password-generator.validation";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  isThemePreference,
+  type ThemePreference,
+} from "./theme";
 
 /** The single localStorage key used for persisted password-generator preferences. */
 export const SETTINGS_STORAGE_KEY = "password-generator.settings";
 
 /** Schema version for the current versioned settings wrapper. */
-export const SETTINGS_STORAGE_VERSION = 2;
+export const SETTINGS_STORAGE_VERSION = 3;
+
+/** Previous settings schema; its valid generator preferences remain supported. */
+const PREVIOUS_SETTINGS_STORAGE_VERSION = 2;
 
 /**
  * Minimal localStorage-compatible interface used for reads and writes.
@@ -72,6 +79,8 @@ export interface StorageLike {
 export interface SettingsLoadResult {
   /** The loaded, reset, or safe default password configuration. */
   configuration: PasswordConfiguration;
+  /** Saved theme choice, or System when missing or invalid. */
+  themePreference: ThemePreference;
   /** Whether browser storage could be accessed for the requested operation. */
   persistenceAvailable: boolean;
 }
@@ -85,8 +94,17 @@ export interface SettingsLoadResult {
 interface VersionedSettings {
   /** Schema version used to identify compatible settings data. */
   version: number;
-  /** Password-generator preferences stored at the current schema version. */
-  settings: PasswordConfiguration;
+  /** Password-generator and theme preferences stored in the wrapper. */
+  settings: PasswordConfiguration & { theme: ThemePreference };
+}
+
+/** Returns safe defaults for both preference domains. */
+function defaultSettingsResult(persistenceAvailable: boolean): SettingsLoadResult {
+  return {
+    configuration: copyDefaults(),
+    themePreference: DEFAULT_THEME_PREFERENCE,
+    persistenceAvailable,
+  };
 }
 
 /**
@@ -211,6 +229,7 @@ function constructSettings(settings: unknown): PasswordConfiguration | null {
  */
 function constructPersistedSettings(
   configuration: PasswordConfiguration,
+  themePreference: ThemePreference,
 ): VersionedSettings {
   return {
     version: SETTINGS_STORAGE_VERSION,
@@ -222,6 +241,9 @@ function constructPersistedSettings(
       symbols: configuration.symbols,
       excludeAmbiguous: configuration.excludeAmbiguous,
       requireEachCategory: configuration.requireEachCategory,
+      theme: isThemePreference(themePreference)
+        ? themePreference
+        : DEFAULT_THEME_PREFERENCE,
     },
   };
 }
@@ -248,8 +270,7 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
   const resolvedStorage = resolveStorage(storage);
   if (!resolvedStorage) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: false,
+      ...defaultSettingsResult(false),
     };
   }
 
@@ -258,15 +279,13 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
     serialized = resolvedStorage.getItem(SETTINGS_STORAGE_KEY);
   } catch {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: false,
+      ...defaultSettingsResult(false),
     };
   }
 
   if (serialized === null) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
@@ -277,8 +296,7 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
     parsed = JSON.parse(serialized);
   } catch {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
@@ -288,27 +306,25 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
     Array.isArray(parsed)
   ) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
   const wrapper = parsed as Record<string, unknown>;
   if (
-    wrapper.version !== SETTINGS_STORAGE_VERSION ||
+    (wrapper.version !== SETTINGS_STORAGE_VERSION &&
+      wrapper.version !== PREVIOUS_SETTINGS_STORAGE_VERSION) ||
     !Object.prototype.hasOwnProperty.call(wrapper, "settings")
   ) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
   const configuration = constructSettings(wrapper.settings);
   if (!configuration) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
@@ -318,13 +334,23 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
   const validation = validatePasswordConfiguration(configuration);
   if (!validation.isValid) {
     return {
-      configuration: copyDefaults(),
-      persistenceAvailable: true,
+      ...defaultSettingsResult(true),
     };
   }
 
+  const persistedTheme =
+    wrapper.version === SETTINGS_STORAGE_VERSION &&
+    typeof wrapper.settings === "object" &&
+    wrapper.settings !== null &&
+    !Array.isArray(wrapper.settings)
+      ? (wrapper.settings as Record<string, unknown>).theme
+      : DEFAULT_THEME_PREFERENCE;
+
   return {
     configuration,
+    themePreference: isThemePreference(persistedTheme)
+      ? persistedTheme
+      : DEFAULT_THEME_PREFERENCE,
     persistenceAvailable: true,
   };
 }
@@ -333,8 +359,8 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
  * Validates and persists a password-generator configuration.
  *
  * The configuration is checked before storage is resolved or serialization
- * occurs. On success, the payload contains only the seven supported preference
- * fields and the current schema version. Storage access and write exceptions
+ * occurs. On success, the payload contains only supported preferences and the
+ * current schema version. Storage access and write exceptions
  * are converted to `false` so callers can continue with in-memory settings.
  *
  * @param configuration - Configuration proposed for local persistence.
@@ -353,6 +379,7 @@ export function loadSettings(storage?: StorageLike): SettingsLoadResult {
 export function saveSettings(
   configuration: PasswordConfiguration,
   storage?: StorageLike,
+  themePreference: ThemePreference = DEFAULT_THEME_PREFERENCE,
 ): boolean {
   const validation = validatePasswordConfiguration(configuration);
   if (!validation.isValid) {
@@ -366,7 +393,7 @@ export function saveSettings(
 
   try {
     const serialized = JSON.stringify(
-      constructPersistedSettings(configuration),
+      constructPersistedSettings(configuration, themePreference),
     );
     resolvedStorage.setItem(SETTINGS_STORAGE_KEY, serialized);
     return true;
@@ -389,10 +416,16 @@ export function saveSettings(
  */
 export function resetSettings(storage?: StorageLike): SettingsLoadResult {
   const configuration = copyDefaults();
-  const persistenceAvailable = saveSettings(configuration, storage);
+  const themePreference = DEFAULT_THEME_PREFERENCE;
+  const persistenceAvailable = saveSettings(
+    configuration,
+    storage,
+    themePreference,
+  );
 
   return {
     configuration,
+    themePreference,
     persistenceAvailable,
   };
 }

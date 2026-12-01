@@ -930,6 +930,23 @@ test("valid changes persist and invalid changes remain in memory without saving"
   assert.equal(storage.writeCount, 1);
 });
 
+test("preserves the Dark theme when saving and reloading generator settings", async () => {
+  const { result } = testingLibrary.renderHook(() => usePasswordGenerator());
+  await waitForInitialization(() => result.current.isInitialized);
+
+  testingLibrary.act(() => {
+    result.current.onThemePreferenceChange("dark");
+  });
+  const changedConfiguration = configuration({ length: 24 });
+  testingLibrary.act(() => {
+    result.current.onConfigurationChange(changedConfiguration);
+  });
+
+  const reloadedSettings = loadSettings(storage);
+  assert.deepEqual(reloadedSettings.configuration, changedConfiguration);
+  assert.equal(reloadedSettings.themePreference, "dark");
+});
+
 test("accepts the permanent maximum length and does not persist values above it", async () => {
   const { result } = testingLibrary.renderHook(() => usePasswordGenerator());
   await waitForInitialization(() => result.current.isInitialized);
@@ -978,7 +995,7 @@ test("restoring defaults preserves the password and reports persistence status",
   assert.equal(result.current.settingsWarning, null);
   assert.deepEqual(
     JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY) ?? "null").settings,
-    DEFAULT_CONFIGURATION,
+    { ...DEFAULT_CONFIGURATION, theme: "system" },
   );
 
   storage.failWrites = true;
@@ -1347,6 +1364,23 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
   installClipboardMock();
   testingLibrary.render(<Home />);
 
+  const themeSelectorControl = testingLibrary.screen.getByRole("combobox", {
+    name: "Color Theme",
+  });
+  if (!(themeSelectorControl instanceof dom.window.HTMLSelectElement)) {
+    throw new Error("The theme preference selector is missing.");
+  }
+  const themeSelector = themeSelectorControl;
+  const additionalOptions = testingLibrary.screen.getByRole("group", {
+    name: "Additional Options",
+  });
+  assert.ok(additionalOptions.contains(themeSelector));
+  assert.equal(themeSelector.disabled, true);
+  assert.equal(
+    testingLibrary.screen.getByRole("banner").querySelector("#color-theme"),
+    null,
+  );
+
   const generateButton = requireButton("Generate Password");
   const copyButton = requireButton("Copy password");
   assert.equal(generateButton.disabled, true);
@@ -1355,6 +1389,7 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
   await testingLibrary.waitFor(() => {
     assert.ok(!generateButton.disabled, "Generate stayed disabled after initialization.");
     assert.ok(!copyButton.disabled, "Copy stayed disabled after password generation.");
+    assert.ok(!themeSelector.disabled, "Theme selector stayed disabled after initialization.");
   });
 
   const passwordRegion = testingLibrary.screen.getByRole("region", {

@@ -33,7 +33,6 @@ const COPY_CONFIRMATION_DURATION_MS = 2_000;
 const WEB_CRYPTO_CALL_COUNT_KEY = "__playwright_web_crypto_get_random_values_calls";
 /** The static-export server origin; instrumentation is limited to this page. */
 const TEST_ORIGIN = "http://127.0.0.1:4173";
-
 /**
  * Character pools used by the test-side output validator.
  *
@@ -279,6 +278,7 @@ function passwordSatisfiesConfiguration(
 async function localStorageContainsOnlyPreferences(
   page: Page,
   expectedConfiguration: PasswordConfiguration,
+  themePreference: "system" | "light" | "dark" = "system",
 ): Promise<boolean> {
   return page.evaluate((expected) => {
     if (
@@ -311,7 +311,7 @@ async function localStorageContainsOnlyPreferences(
     const payload = parsed as Record<string, unknown>;
     if (
       Object.keys(payload).sort().join("|") !== "settings|version" ||
-      payload.version !== 2 ||
+      payload.version !== 3 ||
       typeof payload.settings !== "object" ||
       payload.settings === null ||
       Array.isArray(payload.settings)
@@ -335,7 +335,7 @@ async function localStorageContainsOnlyPreferences(
           value === expectedEntries[index][1],
       )
     );
-  }, expectedConfiguration);
+  }, { ...expectedConfiguration, theme: themePreference });
 }
 
 /**
@@ -356,6 +356,22 @@ test("initializes with a valid password using browser Web Crypto", async ({
       typeof window.crypto.getRandomValues === "function",
   );
   expect(secureWebCryptoAvailable).toBe(true);
+  const additionalOptions = page.getByRole("group", {
+    name: "Additional Options",
+  });
+  const themeSelector = additionalOptions.getByRole("combobox", {
+    name: "Color Theme",
+  });
+  await expect(
+    page.getByRole("banner").getByRole("combobox", { name: "Color Theme" }),
+  ).toHaveCount(0);
+  await expect(themeSelector).toHaveValue("system");
+  await expect(page.getByRole("option", { name: "System" })).toBeAttached();
+  await expect(page.getByRole("option", { name: "Light" })).toBeAttached();
+  await expect(page.getByRole("option", { name: "Dark" })).toBeAttached();
+  expect(
+    await page.locator("html").getAttribute("data-theme"),
+  ).toBe("light");
   expect(await readConfiguration(page)).toEqual(DEFAULT_CONFIGURATION);
   const passwordRegion = page.getByRole("region", { name: "Your Password" });
   await expect(
@@ -370,6 +386,7 @@ test("initializes with a valid password using browser Web Crypto", async ({
   const lengthInput = page.getByRole("spinbutton", {
     name: "Password Length",
   });
+
   await expect(lengthInput).toHaveValue("20");
   await expect(lengthInput).toHaveAttribute("type", "number");
   await expect(lengthInput).toHaveAttribute("inputmode", "numeric");
@@ -388,6 +405,198 @@ test("initializes with a valid password using browser Web Crypto", async ({
   expect(
     passwordSatisfiesConfiguration(initialPassword, DEFAULT_CONFIGURATION),
   ).toBe(true);
+});
+
+test("places the Color Theme selector responsively in Additional Options", async ({
+  page,
+}) => {
+  await openApplication(page);
+
+  const additionalOptions = page.getByRole("group", {
+    name: "Additional Options",
+  });
+  const selector = additionalOptions.getByRole("combobox", {
+    name: "Color Theme",
+  });
+  const label = additionalOptions.locator('label[for="color-theme"]');
+  const controlRow = selector.locator("xpath=..");
+  await expect(selector).toHaveCSS("min-height", "44px");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLabelBox = await label.boundingBox();
+  const mobileSelectorBox = await selector.boundingBox();
+  const mobileRowBox = await controlRow.boundingBox();
+  expect(mobileLabelBox).not.toBeNull();
+  expect(mobileSelectorBox).not.toBeNull();
+  expect(mobileRowBox).not.toBeNull();
+  expect(
+    Math.abs(mobileLabelBox!.x - mobileRowBox!.x),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(mobileSelectorBox!.x - mobileRowBox!.x),
+  ).toBeLessThanOrEqual(1);
+  expect(mobileSelectorBox!.y).toBeGreaterThan(
+    mobileLabelBox!.y + mobileLabelBox!.height,
+  );
+  expect(
+    Math.abs(mobileSelectorBox!.width - mobileRowBox!.width),
+  ).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const desktopLabelBox = await label.boundingBox();
+  const desktopSelectorBox = await selector.boundingBox();
+  const desktopRowBox = await controlRow.boundingBox();
+  const desktopLabelTextWidth = await label.evaluate((element) => {
+    const textRange = document.createRange();
+    textRange.selectNodeContents(element);
+    return textRange.getBoundingClientRect().width;
+  });
+  const desktopColumnGap = await controlRow.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).columnGap),
+  );
+  expect(desktopLabelBox).not.toBeNull();
+  expect(desktopSelectorBox).not.toBeNull();
+  expect(desktopRowBox).not.toBeNull();
+  expect(
+    Math.abs(desktopLabelBox!.x - desktopRowBox!.x),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    desktopLabelBox!.x + desktopLabelBox!.width,
+  ).toBeLessThan(desktopSelectorBox!.x);
+  expect(
+    Math.abs(desktopLabelBox!.width - desktopLabelTextWidth),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(
+      desktopLabelBox!.y +
+        desktopLabelBox!.height / 2 -
+        desktopSelectorBox!.y -
+        desktopSelectorBox!.height / 2,
+    ),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(
+      desktopSelectorBox!.width -
+        (desktopRowBox!.width -
+          desktopLabelBox!.width -
+          desktopColumnGap),
+    ),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(
+      desktopRowBox!.x +
+        desktopRowBox!.width -
+        desktopSelectorBox!.x -
+        desktopSelectorBox!.width,
+    ),
+  ).toBeLessThanOrEqual(1);
+});
+
+test("follows System, preserves manual themes, resumes System, and persists the choice", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openApplication(page);
+  const selector = page.getByRole("combobox", { name: "Color Theme" });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(selector).toBeVisible();
+  await expect(selector).toHaveValue("system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    await page.locator("html").evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--color-background").trim(),
+    ),
+  ).toBe("#0b1220");
+  const initialDocument = await (await page.request.get("/")).text();
+  const bootstrapCodeIndex = initialDocument.indexOf(
+    "password-generator.settings",
+  );
+  const headEndIndex = initialDocument.indexOf("</head>");
+  const bootstrapTagStart = initialDocument.lastIndexOf(
+    "<script",
+    bootstrapCodeIndex,
+  );
+  const bootstrapTagEnd = initialDocument.indexOf(
+    "</script>",
+    bootstrapCodeIndex,
+  );
+  expect(bootstrapCodeIndex).toBeGreaterThanOrEqual(0);
+  expect(bootstrapCodeIndex).toBeLessThan(headEndIndex);
+  expect(bootstrapTagStart).toBeGreaterThanOrEqual(0);
+  expect(bootstrapTagEnd).toBeGreaterThan(bootstrapCodeIndex);
+  expect(
+    initialDocument.slice(bootstrapTagStart, bootstrapTagEnd),
+  ).not.toMatch(/\b(async|defer)\b/);
+
+  const passwordBeforeThemeChanges = await readDisplayedPassword(page);
+  const webCryptoCallsBeforeThemeChanges = await readWebCryptoCallCount(page);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await page.locator("html").evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--color-background").trim(),
+    ),
+  ).toBe("#f8fafc");
+  await selector.focus();
+  await selector.press("ArrowDown");
+  await selector.press("Enter");
+  await expect(selector).toHaveValue("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await localStorageContainsOnlyPreferences(
+      page,
+      DEFAULT_CONFIGURATION,
+      "light",
+    ),
+  ).toBe(true);
+  expect(await readDisplayedPassword(page)).toBe(passwordBeforeThemeChanges);
+  expect(await readWebCryptoCallCount(page)).toBe(webCryptoCallsBeforeThemeChanges);
+
+  await page.reload();
+  await expect(selector).toHaveValue("light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  const passwordBeforeDarkSelection = await readDisplayedPassword(page);
+  const callsBeforeDarkSelection = await readWebCryptoCallCount(page);
+  await selector.selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    await localStorageContainsOnlyPreferences(
+      page,
+      DEFAULT_CONFIGURATION,
+      "dark",
+    ),
+  ).toBe(true);
+  expect(await readDisplayedPassword(page)).toBe(passwordBeforeDarkSelection);
+  expect(await readWebCryptoCallCount(page)).toBe(callsBeforeDarkSelection);
+
+  await page.reload();
+  await expect(selector).toHaveValue("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(async () => await readWebCryptoCallCount(page))
+    .toBeGreaterThan(callsBeforeDarkSelection);
+  await selector.selectOption("system");
+  await expect(selector).toHaveValue("system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    await localStorageContainsOnlyPreferences(
+      page,
+      DEFAULT_CONFIGURATION,
+      "system",
+    ),
+  ).toBe(true);
+  expect(await readCspViolations(page)).toEqual([]);
+
+  const response = await page.request.get("/");
+  const csp = response.headers()["content-security-policy"] ?? "";
+  expect(csp).not.toContain("'unsafe-inline'");
 });
 
 /**
@@ -781,6 +990,9 @@ test("Restore Defaults is right-aligned, keyboard accessible, and preserves the 
   await lengthInput.press("Enter");
   const passwordBeforeRestore = await readDisplayedPassword(page);
   const callsBeforeRestore = await readWebCryptoCallCount(page);
+  const themeSelector = page.getByRole("combobox", { name: "Color Theme" });
+  await themeSelector.selectOption("dark");
+  await expect(themeSelector).toHaveValue("dark");
   const buttonBox = await restoreButton.boundingBox();
   const configurationBox = await configurationArea.boundingBox();
 
@@ -799,10 +1011,15 @@ test("Restore Defaults is right-aligned, keyboard accessible, and preserves the 
 
   await restoreButton.focus();
   await restoreButton.press("Enter");
+  await expect(themeSelector).toHaveValue("system");
   await expect(lengthInput).toHaveAttribute("max", "128");
   await expect(lengthInput).toHaveValue("20");
   expect(
-    await localStorageContainsOnlyPreferences(page, DEFAULT_CONFIGURATION),
+    await localStorageContainsOnlyPreferences(
+      page,
+      DEFAULT_CONFIGURATION,
+      "system",
+    ),
   ).toBe(true);
   expect(await readDisplayedPassword(page) === passwordBeforeRestore).toBe(true);
   expect(await readWebCryptoCallCount(page)).toBe(callsBeforeRestore);

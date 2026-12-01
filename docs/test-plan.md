@@ -78,16 +78,20 @@ The current test command bundles the test entry points with esbuild and runs the
 | esbuild | Implemented | Bundles and transpiles TypeScript and TSX test entry points |
 | React Testing Library | Implemented | Renders React components and supports interaction tests |
 | jsdom | Implemented | Provides a simulated DOM for React tests running under Node.js |
-| `@playwright/test` | Implemented; Chromium smoke test and core workflow coverage | Exercise the production export, generation/configuration, clipboard, and preference persistence |
+| `@playwright/test` | Implemented; Chromium smoke test and core workflow coverage | Exercise the production export, generation/configuration, clipboard, theme behavior, and preference persistence |
 | Vitest and Jest | Not adopted or installed | Neither is part of the current test infrastructure |
 
 ### 3.1 Implemented and Passing
 
-On November 23, 2026, `npm test` completed successfully: **108 tests passed, 0 failed**. The script builds and runs these eight test files:
+The Node.js test command bundles and runs the generator, persistence, theme,
+clipboard, hook/page, error-boundary, privacy-disclosure, and static-header test
+files. The theme tests cover System resolution, explicit overrides, defaults,
+and invalid preference values.
 
 - `src/features/password-generator/password-generator.validation.test.ts`: configuration validation for the permanent 8–128 range, existing category rules, and approved character sets.
 - `src/features/password-generator/password-generator.test.ts`: generated-password constraints, generation at the 128-character maximum, invalid configuration, controlled Web Crypto failures, rejection sampling, and secure shuffle behavior.
-- `src/services/settings-storage.test.ts`: version-2 settings serialization, legacy-field compatibility, validation, defaults, no version-1 migration, and simulated storage failures using an in-memory adapter.
+- `src/services/settings-storage.test.ts`: version-3 preference serialization, preservation of valid version-2 generator settings, theme defaults and validation, password exclusion, and simulated storage failures using an in-memory adapter.
+- `src/services/theme.test.ts`: System resolution for both OS choices, explicit Light/Dark overrides, and theme-value validation.
 - `src/services/clipboard.test.ts`: Clipboard API forwarding and failure handling using mocked browser globals; it does not access the operating-system clipboard.
 - `src/hooks/use-password-generator.test.tsx`: hook and page initialization, generation, settings behavior, errors, keyboard interaction, and feedback using React Testing Library and jsdom. Web Crypto, storage, and clipboard behavior is controlled or mocked.
 - `src/app/error.test.tsx`: error fallback and recovery interactions using React Testing Library and jsdom.
@@ -98,7 +102,7 @@ This passing result describes the current Node.js test run, not completion of ev
 
 ### 3.2 Playwright Smoke Test and Implemented Browser Workflows
 
-Playwright is configured to run against the production export in `out/`. The Chromium suite contains the infrastructure smoke test and application workflows in `tests/e2e/application-workflows.spec.ts`. The workflows verify the initial generated password and configuration, in-card actions, the fixed 8–128 numeric password-length range and its controls, responsive button layouts and a consistent length input at mobile/intermediate/desktop widths, explicit generation and validation recovery, clipboard writes and timed success feedback, and preferences-only localStorage persistence with lengths above 40 restored after reload. The tests use real browser APIs, isolate state using Playwright's per-test browser contexts, and do not log generated passwords.
+Playwright is configured to run against the production export in `out/`. The Chromium suite contains the infrastructure smoke test and application workflows in `tests/e2e/application-workflows.spec.ts`. In addition to existing generator workflows, it verifies the accessible selector, System changes in Chromium's real `prefers-color-scheme` emulation, Light and Dark overrides across changes and reloads, System resumption, no password generation on theme changes, initial bootstrap ordering, theme persistence, and absence of CSP violations or `unsafe-inline`. The tests use real browser APIs, isolate state using Playwright's per-test browser contexts, and do not log generated passwords.
 
 The build generates `out/_headers`, and Node.js tests verify inline-script
 hash extraction and policy generation. The local static server applies this
@@ -236,6 +240,11 @@ Do not attempt to prove cryptographic security through statistical distribution 
 | UT-059 | localStorage read failure | Application recovers safely |
 | UT-060 | localStorage write failure | Application continues operating with a warning |
 | UT-061 | Password exclusion | No generated password is persisted |
+| UT-062 | Missing theme in saved settings | System is selected |
+| UT-063 | Invalid theme in valid settings | Generator preferences are preserved and theme defaults to System |
+| UT-064 | Valid version-2 settings | Generator preferences are preserved and theme defaults to System |
+| UT-065 | Valid theme preference | System, Light, or Dark round-trips through storage |
+| UT-066 | Restore Defaults | Generator defaults and System are persisted |
 
 ### 4.6 Clipboard Service
 
@@ -289,6 +298,13 @@ Verify:
 - Category enforcement updates configuration.
 - Invalid configuration is communicated clearly.
 - Configuration changes do not automatically regenerate the password.
+
+### 5.3 Theme Selector
+
+The production Chromium workflow verifies the accessible native selector,
+keyboard selection, selected value, System preference updates, manual
+overrides, System resumption, saved selection across reload, and unchanged
+password/Web Crypto call count for theme-only changes.
 
 ### 5.3 Generate Button
 
@@ -392,6 +408,7 @@ End-to-end tests should verify complete workflows in a real browser environment.
 - [x] Verify the password has the expected default length.
 - [x] Verify all default character categories are enabled.
 - [x] Verify the configuration is valid.
+- [x] Verify System is selected by default and resolves to the current browser color scheme.
 
 ### 7.2 Subsequent Launch
 
@@ -402,6 +419,7 @@ End-to-end tests should verify complete workflows in a real browser environment.
 - [x] Verify the length above 40 is retained.
 - [x] Verify a fresh password is generated.
 - [x] Verify the previous password is not restored.
+- [x] Verify explicit Light and Dark selections persist across reloads.
 
 ### 7.3 Generation Workflow
 
@@ -476,6 +494,16 @@ End-to-end tests should verify complete workflows in a real browser environment.
       it activates only on a subsequent launch or refresh.
 - [ ] Interrupt an update download and verify the current worker and cached
       application remain usable.
+
+### 7.10 Theme Workflow
+
+- [x] Verify System changes when the browser color scheme changes.
+- [x] Verify Light and Dark ignore system changes.
+- [x] Verify choosing System resumes media-query updates and persists `system`.
+- [x] Verify keyboard operation and the selected option.
+- [x] Verify the saved theme is applied by the pre-paint script before hydration.
+- [x] Verify the production CSP allows the generated hash without `unsafe-inline`.
+- [x] Verify theme-only interactions do not generate or replace a password.
 
 ---
 

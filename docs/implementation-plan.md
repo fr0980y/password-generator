@@ -517,6 +517,28 @@ unchanged.
 
 ---
 
+### Phase 12 — System, Light, and Dark Themes
+
+**Status:** Completed
+
+#### Completed Tasks
+
+- [x] Add System, Light, and Dark choices, with System as the new-install default.
+- [x] Follow live `prefers-color-scheme` changes only while System is selected.
+- [x] Persist theme with the existing preferences in schema version 3 and preserve valid version-2 generator settings.
+- [x] Apply saved/system theme before first paint using a static head bootstrap and the existing generated CSP hashes.
+- [x] Add coordinated accessible palettes, reduced-motion handling, and a compact header selector.
+- [x] Add storage, resolution, and production Chromium coverage for selection, reloads, system changes, CSP, and unchanged password generation.
+- [x] Update functional, architecture, security, UI, test, and project documentation.
+
+#### Completion Criteria
+
+System, Light, and Dark are available, persisted locally, applied without an
+avoidable initial theme flash, and do not affect password generation or PWA
+static-export behavior.
+
+---
+
 ## 14. Final MVP Acceptance Criteria
 
 The project is considered complete when all of the following are true:

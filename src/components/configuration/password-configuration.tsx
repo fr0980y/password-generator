@@ -1,5 +1,6 @@
 /**
- * Controlled composition of password length and character-selection controls.
+ * Controlled composition of password length, character-selection, and theme
+ * preference controls.
  *
  * This module belongs to the presentation layer for password configuration.
  * It combines the existing length and category components and passes complete
@@ -10,11 +11,15 @@
  * <PasswordConfiguration
  *   configuration={configuration}
  *   onConfigurationChange={handleConfigurationChange}
+ *   themePreference="system"
+ *   onThemePreferenceChange={handleThemePreferenceChange}
+ *   themeSelectorDisabled={false}
  *   onRestoreDefaults={handleRestoreDefaults}
  * />
  * ```
  */
 import type { PasswordConfiguration as PasswordConfigurationType } from "../../features/password-generator/password-generator.types";
+import type { ThemePreference } from "../../services/theme";
 import { CharacterCategoryControls } from "./character-category-controls";
 import { PasswordLengthControl } from "./password-length-control";
 import styles from "./password-configuration.module.css";
@@ -27,6 +32,12 @@ export interface PasswordConfigurationProps {
   configuration: PasswordConfigurationType;
   /** Receives a complete updated configuration from any control. */
   onConfigurationChange: (configuration: PasswordConfigurationType) => void;
+  /** Current saved theme preference. */
+  themePreference: ThemePreference;
+  /** Applies a theme preference selected by the user. */
+  onThemePreferenceChange: (preference: ThemePreference) => void;
+  /** Whether settings initialization is still in progress. */
+  themeSelectorDisabled: boolean;
   /** Called when the user activates Restore Defaults. */
   onRestoreDefaults: () => void;
 }
@@ -35,8 +46,9 @@ export interface PasswordConfigurationProps {
  * Coordinates the password configuration presentation controls.
  *
  * This component has no configuration state of its own. It forwards the
- * complete current configuration to the length and character controls and
- * delegates restore behavior to the parent integration layer.
+ * complete current configuration to the length and character controls,
+ * forwards the theme preference, and delegates restore behavior to the parent
+ * integration layer.
  *
  * @param props - Current configuration and change/restore callbacks.
  * @returns Password length, character, additional-option, and restore controls.
@@ -44,6 +56,9 @@ export interface PasswordConfigurationProps {
 export function PasswordConfiguration({
   configuration,
   onConfigurationChange,
+  themePreference,
+  onThemePreferenceChange,
+  themeSelectorDisabled,
   onRestoreDefaults,
 }: PasswordConfigurationProps) {
   return (
@@ -61,6 +76,9 @@ export function PasswordConfiguration({
       <CharacterCategoryControls
         configuration={configuration}
         onConfigurationChange={onConfigurationChange}
+        themePreference={themePreference}
+        onThemePreferenceChange={onThemePreferenceChange}
+        themeSelectorDisabled={themeSelectorDisabled}
       />
 
       <button

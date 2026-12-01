@@ -102,7 +102,7 @@ The following classification establishes how each type of information must be tr
 | Data | Classification | Handling |
 |---|---|---|
 | Generated password | Highly sensitive | Memory only; never persist or transmit |
-| Password configuration | Non-sensitive preference | May persist locally |
+| Password configuration and theme choice | Non-sensitive preference | May persist locally |
 | Application version | Public | May be displayed |
 | Application static assets | Public | May be cached |
 | Clipboard contents | Sensitive, externally managed | Write only after explicit user action |
@@ -140,6 +140,7 @@ The following values may be stored locally:
 - Symbols enabled/disabled.
 - Ambiguous-character exclusion.
 - Required-category enforcement.
+- Theme preference (`system`, `light`, or `dark`).
 
 No other user information is necessary for the MVP.
 
@@ -362,20 +363,20 @@ If Web Crypto is unavailable or fails:
 
 ### 7.1 localStorage
 
-The application may use localStorage exclusively for password configuration preferences.
+The application may use localStorage for password-generator configuration and
+the selected theme preference only.
 
 The stored structure must be versioned.
-The current version is 2 and stores the password length and character
-preferences. A previously saved version-2 payload may include a retired
-length-toggle field; it is ignored while the remaining settings are validated
-against the permanent 8–128 range. Version 1 is unsupported and falls back to
-current defaults without migration.
+The current version is 3 and stores the password length, character preferences,
+and theme choice. Valid version-2 payloads are read without losing generator
+preferences and receive the System theme. Version 1 remains unsupported.
+Missing or invalid theme values default to System.
 
 Example:
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "settings": {
     "length": 20,
     "uppercase": true,
@@ -383,7 +384,8 @@ Example:
     "numbers": true,
     "symbols": true,
     "excludeAmbiguous": false,
-    "requireEachCategory": true
+    "requireEachCategory": true,
+    "theme": "system"
   }
 }
 ```
@@ -515,6 +517,11 @@ exported error pages without inline style exceptions.
 
 The application uses static export, so request-specific CSP nonces are not
 available. Hashes authorize only the inline scripts emitted by the build.
+
+The root layout's synchronous theme bootstrap is inline so it can resolve
+localStorage and `prefers-color-scheme` before the static HTML is painted. The
+existing post-build hash generator includes it in `script-src`; the policy is
+not weakened, and no new storage mechanism is introduced.
 
 The generated header also includes `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`,
@@ -689,7 +696,7 @@ The following checklist should be completed before the initial production releas
 - [ ] Passwords are not written to Cache Storage.
 - [ ] Passwords are not written to cookies.
 - [ ] No password history exists.
-- [ ] Only approved configuration preferences are persisted.
+- [ ] Only approved generator configuration and theme preferences are persisted.
 
 ### Network Communication
 
@@ -764,7 +771,7 @@ The application is considered compliant with this specification when:
 - [ ] Modulo bias is avoided through rejection sampling.
 - [ ] Passwords are never transmitted.
 - [ ] Passwords are never persisted by the application.
-- [ ] Only approved configuration preferences are stored.
+- [ ] Only approved generator configuration and theme preferences are stored.
 - [ ] Clipboard operations occur only after explicit user action.
 - [ ] Browser API failures are handled safely.
 - [ ] No analytics, tracking, or advertising is present.

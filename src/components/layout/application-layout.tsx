@@ -27,7 +27,9 @@ interface ApplicationLayoutProps {
  * @param props - Layout content and presentation configuration.
  * @returns The application header, main content region, and footer.
  */
-export function ApplicationLayout({ children }: ApplicationLayoutProps) {
+export function ApplicationLayout({
+  children,
+}: ApplicationLayoutProps) {
   return (
     <div className={styles.page}>
       <div className={styles.container}>

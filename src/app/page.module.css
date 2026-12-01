@@ -75,14 +75,14 @@
   border-radius: var(--radius-md);
   padding: var(--space-12) var(--space-16);
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 700;
   cursor: pointer;
 }
 
 .retryButton:hover {
   border-color: var(--color-accent);
-  background: #eff6ff;
+  background: var(--color-hover-surface);
 }
 
 .privacyRegion {

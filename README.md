@@ -24,12 +24,14 @@ Password Generator provides a simple, convenient way to generate cryptographical
 - One-click copying to the clipboard.
 - Responsive interface designed for desktop and mobile devices.
 - Automatically restores the most recently used generation settings.
+- System, Light, and Dark color themes, with System following the browser's color-scheme preference.
 
 ### Privacy & Security
 - Password generation happens entirely on the user's device.
 - Generated passwords are never transmitted to a server.
 - Generated passwords are never persisted by the application.
 - Generation preferences are stored locally using browser local storage.
+- The selected theme is stored with those preferences; new installations follow the system theme by default.
 - No user accounts or authentication.
 - No advertising, analytics, or tracking.
 - Designed to operate entirely offline after initial installation or caching.
@@ -62,6 +64,14 @@ The application follows several important principles:
 6. Core functionality does not depend on an Internet connection once the application is cached.
 
 The application does not manage clipboard contents or control how the operating system makes copied text available to other applications.
+
+The theme selector is in the application header. System follows
+`prefers-color-scheme` and updates when the operating-system preference changes;
+Light and Dark remain explicit overrides. A small inline bootstrap in the
+static HTML applies saved preferences before paint. The existing build hashes
+that script for the Content Security Policy; no inline-script exception is
+added. Theme colors use the shared design tokens and respect reduced-motion
+preferences.
 
 ## Getting Started
 

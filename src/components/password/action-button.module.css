@@ -30,15 +30,15 @@
 
 .button:disabled {
   border-color: var(--color-border);
-  background: #e9eef5;
-  color: #94a3b8;
+  background: var(--color-disabled-background);
+  color: var(--color-disabled-text);
   cursor: not-allowed;
 }
 
 .primaryButton {
   width: 100%;
   background: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-on-accent);
 }
 
 .primaryButton:hover:not(:disabled) {
@@ -48,12 +48,12 @@
 .secondaryButton {
   border-color: var(--color-border-strong);
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .secondaryButton:hover:not(:disabled) {
   border-color: var(--color-accent);
-  background: #eff6ff;
+  background: var(--color-hover-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {

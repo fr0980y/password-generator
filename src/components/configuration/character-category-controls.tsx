@@ -1,6 +1,6 @@
 /**
- * Controlled presentation controls for password character categories and
- * additional character-selection options.
+ * Controlled presentation controls for password character categories,
+ * additional options, and the application theme preference.
  *
  * This module uses native checkboxes and the existing `PasswordConfiguration`
  * type. It reports complete updated configuration objects to the parent, but
@@ -11,10 +11,17 @@
  * <CharacterCategoryControls
  *   configuration={configuration}
  *   onConfigurationChange={handleConfigurationChange}
+ *   themePreference="system"
+ *   onThemePreferenceChange={handleThemePreferenceChange}
+ *   themeSelectorDisabled={false}
  * />
  * ```
  */
 import type { PasswordConfiguration } from "../../features/password-generator/password-generator.types";
+import {
+  isThemePreference,
+  type ThemePreference,
+} from "../../services/theme";
 import styles from "./character-category-controls.module.css";
 
 /**
@@ -25,6 +32,12 @@ export interface CharacterCategoryControlsProps {
   configuration: PasswordConfiguration;
   /** Receives a complete configuration after one checkbox changes. */
   onConfigurationChange: (configuration: PasswordConfiguration) => void;
+  /** Current saved theme preference. */
+  themePreference: ThemePreference;
+  /** Applies a theme preference selected by the user. */
+  onThemePreferenceChange: (preference: ThemePreference) => void;
+  /** Whether settings initialization is still in progress. */
+  themeSelectorDisabled: boolean;
 }
 
 /**
@@ -35,11 +48,14 @@ export interface CharacterCategoryControlsProps {
  * configuration object; the component does not validate or persist it.
  *
  * @param props - Current configuration and complete-update callback.
- * @returns Category, ambiguous-character, and category-enforcement controls.
+ * @returns Character-category, additional-option, and theme controls.
  */
 export function CharacterCategoryControls({
   configuration,
   onConfigurationChange,
+  themePreference,
+  onThemePreferenceChange,
+  themeSelectorDisabled,
 }: CharacterCategoryControlsProps) {
   /**
    * Returns an updated configuration without mutating the current object.
@@ -163,6 +179,23 @@ export function CharacterCategoryControls({
           </span>
         </label>
 
+        <div className={styles.themePreference}>
+          <label htmlFor="color-theme">Color Theme</label>
+          <select
+            id="color-theme"
+            value={themePreference}
+            disabled={themeSelectorDisabled}
+            onChange={(event) => {
+              if (isThemePreference(event.target.value)) {
+                onThemePreferenceChange(event.target.value);
+              }
+            }}
+          >
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
       </fieldset>
     </div>
   );

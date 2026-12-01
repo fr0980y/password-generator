@@ -327,10 +327,11 @@ The application shall explain the distinction between its own storage behavior a
 ## 6. Settings Persistence
 
 ### FR-050 — Local Preference Storage
-The application shall use browser localStorage to persist user preferences.
+The application shall use browser localStorage to persist the approved
+password-generator configuration and theme preference.
 
 **Acceptance criteria:**
-- Only configuration preferences are stored.
+- Only approved generator configuration and theme preferences are stored.
 - Password length is stored with the other configuration preferences.
 - No backend or remote storage is used.
 - Preferences remain available across application launches when browser storage is available.
@@ -349,13 +350,25 @@ The application shall restore saved preferences during initialization.
 - Saved preferences are loaded before initial password generation.
 - Defaults are used when no saved preferences exist.
 
+### FR-052a — Theme Preference
+The application shall support System, Light, and Dark theme preferences.
+
+**Acceptance criteria:**
+- A new installation and a missing or invalid saved theme use System.
+- System follows the current `prefers-color-scheme` value and responds to changes while selected.
+- Light and Dark remain active regardless of system preference changes.
+- Selecting System again resumes automatic preference detection.
+- The selected preference is saved with the existing local settings and is not replaced by the resolved appearance.
+- Theme changes do not modify generator configuration or generate a password.
+
 ### FR-053 — Settings Schema Versioning
 The application shall version its stored settings structure.
 
 **Acceptance criteria:**
 - Stored preferences include a schema version.
 - The application can identify incompatible or unsupported stored settings.
-- Unsupported previous schemas fall back to current defaults; no compatibility migration is required for this unreleased project.
+- Valid version-2 generator preferences are preserved and receive the System theme when loaded into version 3.
+- Unsupported version-1 schemas fall back to current defaults.
 
 ### FR-054 — Stored Settings Validation
 The application shall validate stored preferences before applying them.
@@ -372,6 +385,10 @@ The application shall never persist generated passwords.
 - Generated passwords are not written to localStorage.
 - No password history is maintained.
 - Clipboard contents are not stored by the application.
+
+The theme preference is an approved non-sensitive application preference and may
+be stored alongside the password-generator configuration. It does not expand
+the set of persisted password data.
 
 ### FR-056 — No External Transmission
 The application shall not transmit preferences or generated passwords to external services.
@@ -623,6 +640,7 @@ The application shall support keyboard navigation and operation.
 - Focus order is logical.
 - Focus indicators are visible.
 - No core operation requires a mouse or touch input.
+- The theme selector has an accessible label, native keyboard operation, and visible focus.
 
 ### FR-088 — Screen Reader Support
 The application shall provide appropriate semantic structure and accessible control descriptions.
@@ -639,6 +657,8 @@ The application shall provide sufficient visual contrast and readable interface 
 - Text and controls have adequate contrast.
 - Labels and status messages do not rely on color alone.
 - Text remains readable at common mobile and desktop sizes.
+- Theme palettes maintain readable contrast for content, controls, status feedback, and focus indicators.
+- Theme transitions are brief and disabled when reduced motion is requested.
 
 ### FR-090 — Non-Intrusive Interaction
 The application shall avoid unnecessary interruptions during ordinary use.

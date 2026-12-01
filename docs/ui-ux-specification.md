@@ -170,6 +170,13 @@ These values are initial design tokens, not immutable requirements.
 
 Colors should be adjusted as necessary to maintain sufficient contrast and consistent visual hierarchy.
 
+The coordinated Dark palette uses deep slate page and card surfaces, light
+primary and secondary text, the existing blue action accent, and lighter
+theme-specific status and focus colors. Shared colors are design tokens so
+controls, errors, success feedback, disabled states, borders, and focus remain
+legible in both modes. The password surface may use a subtle theme-aware
+gradient; avoid broad decorative gradients.
+
 ### 4.3 Typography
 
 Use a clean system font stack for application text.
@@ -326,6 +333,12 @@ The interface should not imply that it controls how long the operating system or
 Allow users to customize password generation without making the interface complicated.
 
 All primary configuration controls should be visible on the main screen.
+
+Place the secondary Color Theme preference at the bottom of the Additional
+Options group, not in the application header. On wider screens, the label
+occupies only the width it needs and the native select fills the remaining
+horizontal space. On narrow screens, stack the label above a full-width select.
+Retain the standard control height and visible keyboard focus.
 
 ### 8.1 Password Length
 
@@ -610,6 +623,11 @@ Accessibility is part of the interface design rather than a final enhancement.
 - Support browser zoom and text resizing.
 - Avoid unnecessary motion and animation.
 - Respect reduced-motion preferences.
+- The Color Theme selector is a labeled native select with System, Light, and
+  Dark options. It is keyboard accessible, retains visible focus, and exposes
+  the selected preference without relying on color.
+- System follows `prefers-color-scheme`, including changes made while the page is open; explicit Light and Dark choices override it.
+- Theme changes use only brief transitions, disabled when reduced motion is requested.
 - Ensure controls have sufficiently large interaction targets.
 
 ### Password Accessibility
@@ -709,6 +727,7 @@ The interface is considered complete when:
 - [ ] Screen-reader feedback is appropriate.
 - [ ] Contrast and focus indicators meet accessibility expectations.
 - [ ] The interface does not introduce unnecessary visual complexity.
+- [ ] System, Light, and Dark themes are selectable, readable, and responsive to the selected behavior.
 - [ ] The design reinforces the application's privacy-first identity.
 
 ---

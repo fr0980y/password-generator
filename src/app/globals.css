@@ -13,12 +13,20 @@
   --color-text-secondary: #64748b;
   --color-accent: #2563eb;
   --color-accent-hover: #1d4ed8;
+  --color-accent-text: #1d4ed8;
+  --color-on-accent: #ffffff;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
   --color-success: #15803d;
   --color-warning: #b45309;
   --color-error: #b91c1c;
   --color-focus: #2563eb;
+  --color-disabled-background: #e9eef5;
+  --color-disabled-text: #475569;
+  --color-hover-surface: #eff6ff;
+  --color-password-surface-start: #f8fafc;
+  --color-password-surface-end: #eff6ff;
+  color-scheme: light;
 
   /* Application text and fixed-width password typography are provided by layout-level font variables. */
   --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
@@ -39,10 +47,61 @@
   --control-height: 44px;
 }
 
+:root[data-theme="dark"] {
+  --color-background: #0b1220;
+  --color-surface: #111c2f;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-accent: #2563eb;
+  --color-accent-hover: #3b82f6;
+  --color-accent-text: #93c5fd;
+  --color-on-accent: #ffffff;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-error: #fca5a5;
+  --color-focus: #60a5fa;
+  --color-disabled-background: #1e293b;
+  --color-disabled-text: #cbd5e1;
+  --color-hover-surface: #1e293b;
+  --color-password-surface-start: #172337;
+  --color-password-surface-end: #17243a;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-background: #0b1220;
+    --color-surface: #111c2f;
+    --color-text-primary: #f1f5f9;
+    --color-text-secondary: #cbd5e1;
+    --color-accent: #2563eb;
+    --color-accent-hover: #3b82f6;
+    --color-accent-text: #93c5fd;
+    --color-on-accent: #ffffff;
+    --color-border: #334155;
+    --color-border-strong: #475569;
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-error: #fca5a5;
+    --color-focus: #60a5fa;
+    --color-disabled-background: #1e293b;
+    --color-disabled-text: #cbd5e1;
+    --color-hover-surface: #1e293b;
+    --color-password-surface-start: #172337;
+    --color-password-surface-end: #17243a;
+    color-scheme: dark;
+  }
+}
+
 html {
   height: 100%;
   background: var(--color-background);
-  color-scheme: light;
 }
 
 html,
@@ -62,6 +121,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 * {
@@ -109,5 +169,9 @@ textarea {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  body {
+    transition: none;
   }
 }

@@ -54,7 +54,7 @@
 
 .primaryButton {
   background: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
 }
 
 .primaryButton:hover {
@@ -64,11 +64,11 @@
 
 .secondaryButton {
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .secondaryButton:hover {
-  background: #eff6ff;
+  background: var(--color-hover-surface);
 }
 
 @media (max-width: 480px) {

@@ -33,8 +33,8 @@
  * } = usePasswordGenerator();
  * ```
  *
- * Browser-dependent settings access and password generation run after mount,
- * not during server rendering or render-time state initialization.
+ * Generator settings access, media-query tracking, and password generation run
+ * after mount. The root layout's small theme bootstrap runs before paint.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -55,6 +55,11 @@ import {
   saveSettings,
 } from "../services/settings-storage";
 import { copyToClipboard } from "../services/clipboard";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  resolveTheme,
+  type ThemePreference,
+} from "../services/theme";
 
 /** Safe, user-facing message used when secure password generation fails. */
 const GENERATION_ERROR_MESSAGE =
@@ -106,6 +111,8 @@ export interface UsePasswordGeneratorResult {
   generationError: string | null;
   /** Whether the latest copy attempt succeeded for the current displayed password. */
   isCopied: boolean;
+  /** Current saved theme preference. */
+  themePreference: ThemePreference;
   /** Safe manual-copy guidance after a failed clipboard write, or `null`. */
   copyError: string | null;
   /** Preference-persistence warning, or `null` when saving is available. */
@@ -117,6 +124,8 @@ export interface UsePasswordGeneratorResult {
    * @param configuration Complete configuration supplied by the caller.
    */
   onConfigurationChange: (configuration: PasswordConfiguration) => void;
+  /** Applies and persists a theme choice without changing generator state. */
+  onThemePreferenceChange: (preference: ThemePreference) => void;
   /** Replaces the configuration with approved defaults without regenerating or changing the password. */
   onRestoreDefaults: () => void;
   /** Generates a password for the current configuration on explicit request. */
@@ -159,6 +168,9 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
   const [configuration, setConfiguration] = useState<PasswordConfiguration>(
     () => ({ ...DEFAULT_CONFIGURATION }),
   );
+  const [themePreference, setThemePreference] = useState<ThemePreference>(
+    DEFAULT_THEME_PREFERENCE,
+  );
   const [password, setPassword] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
@@ -167,6 +179,7 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
   const [copyError, setCopyError] = useState<string | null>(null);
   // Mount state makes clipboard actions callable only from a live client instance.
   const isMountedRef = useRef(false);
+  const themePreferenceRef = useRef<ThemePreference>(DEFAULT_THEME_PREFERENCE);
   // Copy attempt IDs prevent older asynchronous writes and unmount cleanup
   // from replacing feedback owned by a newer attempt or a new password.
   const copyAttemptIdRef = useRef(0);
@@ -192,6 +205,8 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
     // Each setup owns its queued task. Cleanup invalidates that task, while a
     // Strict Mode effect replay runs setup again and schedules a fresh task.
     let effectIsActive = true;
+    let colorScheme: MediaQueryList | null = null;
+    let handleColorSchemeChange: (() => void) | null = null;
     isMountedRef.current = true;
 
     // Defer state updates to a microtask so this effect does not synchronously
@@ -203,6 +218,27 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
 
       const loadedSettings = loadSettings();
       setConfiguration(loadedSettings.configuration);
+      setThemePreference(loadedSettings.themePreference);
+      themePreferenceRef.current = loadedSettings.themePreference;
+
+      colorScheme =
+        typeof window.matchMedia === "function"
+          ? window.matchMedia("(prefers-color-scheme: dark)")
+          : null;
+      const applyTheme = (preference: ThemePreference) => {
+        document.documentElement.dataset.theme = resolveTheme(
+          preference,
+          colorScheme?.matches ?? false,
+        );
+      };
+      applyTheme(loadedSettings.themePreference);
+
+      handleColorSchemeChange = () => {
+        if (themePreferenceRef.current === "system") {
+          applyTheme("system");
+        }
+      };
+      colorScheme?.addEventListener("change", handleColorSchemeChange);
 
       if (!loadedSettings.persistenceAvailable) {
         setSettingsWarning(SETTINGS_WARNING_MESSAGE);
@@ -233,6 +269,9 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
       // Prevent a queued task from touching storage or state after unmount.
       effectIsActive = false;
       isMountedRef.current = false;
+      if (colorScheme && handleColorSchemeChange) {
+        colorScheme.removeEventListener("change", handleColorSchemeChange);
+      }
       copyAttemptIdRef.current += 1;
       clearCopyConfirmationTimer();
     };
@@ -255,7 +294,7 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
         return;
       }
 
-      if (saveSettings(nextState)) {
+      if (saveSettings(nextState, undefined, themePreferenceRef.current)) {
         setSettingsWarning(null);
       } else {
         setSettingsWarning(SETTINGS_WARNING_MESSAGE);
@@ -265,12 +304,41 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
   );
 
   /**
+   * Applies and persists a theme choice without touching generator state.
+   */
+  const onThemePreferenceChange = useCallback(
+    (preference: ThemePreference) => {
+      themePreferenceRef.current = preference;
+      setThemePreference(preference);
+      document.documentElement.dataset.theme = resolveTheme(
+        preference,
+        typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches,
+      );
+
+      if (saveSettings(configuration, undefined, preference)) {
+        setSettingsWarning(null);
+      } else {
+        setSettingsWarning(SETTINGS_WARNING_MESSAGE);
+      }
+    },
+    [configuration],
+  );
+
+  /**
    * Restores the approved defaults in memory and attempts to persist them.
    * The currently displayed password is left unchanged.
    */
   const onRestoreDefaults = useCallback(() => {
     const result = resetSettings();
     setConfiguration(result.configuration);
+    setThemePreference(result.themePreference);
+    themePreferenceRef.current = result.themePreference;
+    document.documentElement.dataset.theme = resolveTheme(
+      result.themePreference,
+      typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches,
+    );
     setSettingsWarning(
       result.persistenceAvailable ? null : SETTINGS_WARNING_MESSAGE,
     );
@@ -384,6 +452,7 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
   return {
     webCryptoCapability,
     configuration,
+    themePreference,
     configurationValidation: validatePasswordConfiguration(configuration),
     password,
     isInitialized,
@@ -392,6 +461,7 @@ export function usePasswordGenerator(): UsePasswordGeneratorResult {
     copyError,
     settingsWarning,
     onConfigurationChange,
+    onThemePreferenceChange,
     onRestoreDefaults,
     onGenerate,
     onRetryWebCrypto,

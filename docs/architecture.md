@@ -157,6 +157,7 @@ Encapsulates browser-specific functionality.
 Services include:
 
 - Settings persistence through localStorage.
+- Theme preference resolution and document color-scheme application.
 - Clipboard access through the Clipboard API.
 
 These services provide small, clearly defined interfaces to the application logic layer.
@@ -212,6 +213,7 @@ password-generator/
 │   │
 │   ├── services/
 │   │   ├── settings-storage.ts
+│   │   ├── theme.ts
 │   │   └── clipboard.ts
 │   │
 │   ├── hooks/
@@ -327,6 +329,12 @@ Responsible for:
 - Handling storage failures.
 - Supporting versioned settings data.
 
+**theme.ts**
+
+Defines the System, Light, and Dark preference, resolves System against the
+browser's color-scheme media query, and supplies the static pre-paint bootstrap
+script.
+
 **clipboard.ts**
 
 Responsible for:
@@ -358,6 +366,7 @@ Responsibilities:
 - Coordinate clipboard operations.
 - Manage application feedback and error state.
 - Coordinate preference persistence.
+- Apply and persist the theme selection and follow system color-scheme changes while System is selected.
 
 No external state-management library is required.
 
@@ -585,7 +594,8 @@ The currently displayed password remains unchanged until the user explicitly req
 
 ### 9.1 Storage Mechanism
 
-Browser localStorage will be used to persist configuration preferences.
+Browser localStorage will be used to persist password-generator and theme
+preferences.
 
 No database or external persistence service is required.
 
@@ -593,16 +603,20 @@ No database or external persistence service is required.
 
 `settings-storage.ts` encapsulates all localStorage operations.
 
-Proposed interface:
+The service loads and returns validated configuration, the selected theme, and
+storage availability. Saves and resets operate on both preference domains
+through the existing storage adapter.
 
 ```typescript
-loadSettings(): PasswordConfiguration
+loadSettings(): SettingsLoadResult
 
 saveSettings(
-  config: PasswordConfiguration
-): void
+  config: PasswordConfiguration,
+  storage?: StorageLike,
+  theme?: ThemePreference
+): boolean
 
-resetSettings(): void
+resetSettings(): SettingsLoadResult
 ```
 
 The storage service is responsible for serialization, deserialization, validation, and storage error handling.
@@ -615,7 +629,7 @@ Example:
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "settings": {
     "length": 20,
     "uppercase": true,
@@ -623,16 +637,16 @@ Example:
     "numbers": true,
     "symbols": true,
     "excludeAmbiguous": false,
-    "requireEachCategory": true
+    "requireEachCategory": true,
+    "theme": "system"
   }
 }
 ```
 
-Schema version 2 remains current. Version-2 payloads created before the
-permanent maximum was introduced may contain an obsolete length-toggle field;
-the loader ignores unknown fields, preserves valid lengths through 128, and
-validates every restored configuration. New saves omit unknown and obsolete
-fields. Version 1 remains unsupported and falls back to current defaults.
+Schema version 3 stores the generator configuration and the selected theme.
+Valid version-2 generator preferences remain readable and default to System;
+version 1 remains unsupported. Unknown fields are discarded, and missing or
+invalid themes safely default to System.
 
 ### 9.4 Storage Failure Handling
 
@@ -645,7 +659,8 @@ If localStorage is unavailable or throws an error:
 
 ### 9.5 Security Boundary
 
-The storage service accepts configuration only.
+The storage service accepts only validated generator configuration and a
+whitelisted theme preference.
 
 Generated passwords, password history, and clipboard contents must never be passed to or stored by this service.
 
@@ -714,6 +729,13 @@ The resulting static application will be deployed through Cloudflare Pages.
 There will be no Next.js runtime server, API routes, or server actions.
 
 Browser-specific functionality must execute only in appropriate client-side contexts.
+
+The root layout includes a small inline script in the document head. It reads
+only the existing versioned localStorage preference and applies the saved or
+system-resolved `data-theme` before the static page is painted. The static HTML
+retains `output: "export"` and the same hook loads and tracks preferences after
+hydration. The build hashes this script with the existing CSP generator; no
+`unsafe-inline` exception or request-time server behavior is needed.
 
 The root `src/app/not-found.tsx` provides the exported not-found experience and
 uses a CSS Module for its styling. This replaces Next.js's default 404 markup,

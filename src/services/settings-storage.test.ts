@@ -26,6 +26,10 @@ import {
   saveSettings,
   type StorageLike,
 } from "./settings-storage";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  type ThemePreference,
+} from "./theme";
 
 /**
  * In-memory implementation of `StorageLike` for isolated persistence tests.
@@ -97,6 +101,7 @@ test("returns fresh defaults when saved settings are missing", () => {
 
   assert.equal(result.persistenceAvailable, true);
   assert.deepEqual(result.configuration, DEFAULT_CONFIGURATION);
+  assert.equal(result.themePreference, "system");
   assert.notEqual(result.configuration, DEFAULT_CONFIGURATION);
 });
 
@@ -165,12 +170,12 @@ test("saves a valid configuration to the named key in the versioned format", () 
     JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY)!),
     {
       version: SETTINGS_STORAGE_VERSION,
-      settings: saved,
+      settings: { ...saved, theme: "system" },
     },
   );
 });
 
-test("persists only the seven supported configuration properties", () => {
+test("persists the selected theme with approved preferences only", () => {
   const storage = new MockStorage();
   const settingsWithExtraState = {
     ...configuration(),
@@ -179,7 +184,7 @@ test("persists only the seven supported configuration properties", () => {
     clipboardContents: "clipboard-test-value",
   } as PasswordConfiguration & Record<string, unknown>;
 
-  assert.equal(saveSettings(settingsWithExtraState, storage), true);
+  assert.equal(saveSettings(settingsWithExtraState, storage, "dark"), true);
   const parsed = JSON.parse(
     storage.values.get(SETTINGS_STORAGE_KEY)!,
   ) as Record<string, unknown>;
@@ -193,6 +198,7 @@ test("persists only the seven supported configuration properties", () => {
       "numbers",
       "requireEachCategory",
       "symbols",
+      "theme",
       "uppercase",
     ],
   );
@@ -208,12 +214,13 @@ test("reset persists fresh default settings", () => {
 
   assert.equal(result.persistenceAvailable, true);
   assert.deepEqual(result.configuration, DEFAULT_CONFIGURATION);
+  assert.equal(result.themePreference, "system");
   assert.notEqual(result.configuration, DEFAULT_CONFIGURATION);
   assert.deepEqual(
     JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY)!),
     {
       version: SETTINGS_STORAGE_VERSION,
-      settings: DEFAULT_CONFIGURATION,
+      settings: { ...DEFAULT_CONFIGURATION, theme: "system" },
     },
   );
 });
@@ -370,17 +377,67 @@ test("falls back for unsupported storage versions", () => {
   assert.deepEqual(result.configuration, DEFAULT_CONFIGURATION);
 });
 
-test("does not migrate the previous settings schema", () => {
+test("migrates valid version-2 generator preferences with System theme", () => {
   const storage = new MockStorage();
   storage.values.set(
     SETTINGS_STORAGE_KEY,
     JSON.stringify({
-      version: SETTINGS_STORAGE_VERSION - 1,
-      settings: DEFAULT_CONFIGURATION,
+      version: 2,
+      settings: {
+        ...configuration({ length: 72, symbols: false }),
+        enableExtendedPasswordLengths: true,
+      },
     }),
   );
 
-  assert.deepEqual(loadSettings(storage).configuration, DEFAULT_CONFIGURATION);
+  const result = loadSettings(storage);
+  assert.deepEqual(
+    result.configuration,
+    configuration({ length: 72, symbols: false }),
+  );
+  assert.equal(result.themePreference, DEFAULT_THEME_PREFERENCE);
+});
+
+test("does not migrate unsupported version-1 settings", () => {
+  const storage = new MockStorage();
+  storage.values.set(
+    SETTINGS_STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      settings: configuration({ length: 72 }),
+    }),
+  );
+
+  const result = loadSettings(storage);
+  assert.deepEqual(result.configuration, DEFAULT_CONFIGURATION);
+  assert.equal(result.themePreference, "system");
+});
+
+test("preserves valid configuration and defaults an invalid theme to System", () => {
+  const storage = new MockStorage();
+  const savedConfiguration = configuration({ length: 48, symbols: false });
+  storage.values.set(
+    SETTINGS_STORAGE_KEY,
+    JSON.stringify({
+      version: SETTINGS_STORAGE_VERSION,
+      settings: { ...savedConfiguration, theme: "sepia" },
+    }),
+  );
+
+  const result = loadSettings(storage);
+  assert.deepEqual(result.configuration, savedConfiguration);
+  assert.equal(result.themePreference, "system");
+});
+
+test("loads and saves each valid theme preference", () => {
+  for (const theme of ["system", "light", "dark"] satisfies ThemePreference[]) {
+    const storage = new MockStorage();
+    assert.equal(saveSettings(configuration({ length: 40 }), storage, theme), true);
+    const result = loadSettings(storage);
+
+    assert.deepEqual(result.configuration, configuration({ length: 40 }));
+    assert.equal(result.themePreference, theme);
+  }
 });
 
 test("ignores unknown properties in stored settings", () => {

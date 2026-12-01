@@ -209,14 +209,13 @@ The settings are small, non-sensitive preferences that do not justify a database
 
 ### Decision
 
-Use browser `localStorage` to persist password-generation preferences.
+Use browser `localStorage` to persist password-generation preferences and the
+selected theme.
 
-Persist only the configuration object, using a versioned storage structure.
-The current schema is version 2 and stores the password length and character
-preferences. Version-2 payloads with the retired optional length-toggle field
-remain readable: unknown fields are discarded, and the length is validated
-against the permanent 8–128 range. New saves do not include that field. Version
-1 remains unsupported and falls back to defaults.
+Persist only the approved preferences, using a versioned structure. Schema
+version 3 stores password configuration and `theme` (`system`, `light`, or
+`dark`). Valid version-2 payloads remain readable and default to System;
+version 1 remains unsupported.
 
 Do not persist:
 
@@ -534,6 +533,42 @@ Never expose generated passwords through error messages, logs, or diagnostics.
 - The application avoids introducing an external error-monitoring dependency.
 - Error recovery behavior must be tested.
 - Error Boundaries do not catch every type of JavaScript error, including errors in event handlers and asynchronous callbacks; those require their own handling.
+
+---
+
+## ADR-014: Support System, Light, and Dark Themes
+
+**Status:** Accepted
+
+### Context
+
+The static application needs a user-selectable color scheme that follows the
+operating-system preference by default, while preserving explicit overrides
+and avoiding a first-render flash.
+
+### Decision
+
+Use the native `prefers-color-scheme` media query, shared CSS design tokens, and
+the existing versioned localStorage service. System is the default; Light and
+Dark are explicit overrides. A small inline script in the static document head
+applies the resolved theme before paint. The existing build-generated CSP hash
+authorizes that exact script without weakening the policy.
+
+### Alternatives Considered
+
+- **Applying the saved value in a React effect:** Causes a visible initial
+  theme flash.
+- **Cookies or server-side preferences:** Conflict with the existing static
+  export and local-only persistence architecture.
+- **A theme library:** Adds a dependency for behavior already provided by
+  browser media queries, CSS, and the settings service.
+
+### Consequences
+
+- The static export remains deployable to Cloudflare Pages.
+- System changes update the page only while System is selected.
+- Theme preferences remain local and are stored with other approved settings.
+- The CSP header must be regenerated whenever the bootstrap script changes.
 
 ---
 

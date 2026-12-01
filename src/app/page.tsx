@@ -37,7 +37,9 @@ export default function Home() {
     isCopied,
     copyError,
     settingsWarning,
+    themePreference,
     onConfigurationChange,
+    onThemePreferenceChange,
     onRestoreDefaults,
     onGenerate,
     onRetryWebCrypto,
@@ -85,6 +87,9 @@ export default function Home() {
           <PasswordConfiguration
             configuration={configuration}
             onConfigurationChange={onConfigurationChange}
+            themePreference={themePreference}
+            onThemePreferenceChange={onThemePreferenceChange}
+            themeSelectorDisabled={!isInitialized}
             onRestoreDefaults={onRestoreDefaults}
           />
         </section>
