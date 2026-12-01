@@ -98,7 +98,6 @@ Users can configure:
 - Special characters.
 - Exclusion of ambiguous characters.
 - Requirement to include at least one character from each selected category.
-- Enable extended password lengths to allow up to 128 characters; otherwise the maximum is 40.
 
 ## 6. Password Generation Requirements
 
@@ -106,8 +105,7 @@ Users can configure:
 |---|---|
 | Default length | 20 characters |
 | Minimum length | 8 characters |
-| Standard maximum length | 40 characters |
-| Extended maximum length | 128 characters when enabled |
+| Maximum length | 128 characters |
 | Uppercase letters | Enabled |
 | Lowercase letters | Enabled |
 | Numbers | Enabled |
@@ -141,7 +139,7 @@ When ambiguous-character exclusion is enabled, exclude:
 ### 7.3 Configuration Validation
 
 - At least one character category must remain enabled.
-- Password length must be between 8 and 40 characters by default, or 8 and 128 when extended lengths are enabled.
+- Password length must be between 8 and 128 characters.
 - When category inclusion is required, password length must be sufficient to accommodate at least one character from each selected category.
 - Invalid configurations must prevent generation and provide understandable feedback.
 
@@ -240,7 +238,6 @@ The initial release includes:
 
 - Configurable password generation.
 - Adjustable password length.
-- Optional extended password lengths up to 128 characters; disabled by default.
 - Four selectable character categories.
 - Ambiguous-character exclusion.
 - Optional enforcement of selected character categories.

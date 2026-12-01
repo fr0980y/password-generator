@@ -25,7 +25,6 @@ const DEFAULT_CONFIGURATION: PasswordConfiguration = {
   symbols: true,
   excludeAmbiguous: false,
   requireEachCategory: true,
-  enableExtendedPasswordLengths: false,
 };
 
 /** The application's success feedback is configured to clear after two seconds. */
@@ -222,9 +221,6 @@ async function readConfiguration(page: Page): Promise<PasswordConfiguration> {
     requireEachCategory: await page
       .getByRole("checkbox", { name: "Require Every Selected Character Type" })
       .isChecked(),
-    enableExtendedPasswordLengths: await page
-      .getByRole("checkbox", { name: "Enable extended password lengths" })
-      .isChecked(),
   };
 }
 
@@ -378,12 +374,12 @@ test("initializes with a valid password using browser Web Crypto", async ({
   await expect(lengthInput).toHaveAttribute("type", "number");
   await expect(lengthInput).toHaveAttribute("inputmode", "numeric");
   await expect(lengthInput).toHaveAttribute("min", "8");
-  await expect(lengthInput).toHaveAttribute("max", "40");
+  await expect(lengthInput).toHaveAttribute("max", "128");
   await expect(lengthInput).toHaveAttribute("step", "1");
   await expect(
     page.getByRole("checkbox", { name: "Enable extended password lengths" }),
-  ).not.toBeChecked();
-  await expect(page.getByText("8 to 40 characters")).toBeVisible();
+  ).toHaveCount(0);
+  await expect(page.getByText("8 to 128 characters")).toBeVisible();
   expect(
     (await readWebCryptoCallCount(page)) > baselineWebCryptoCallCount,
   ).toBe(true);
@@ -482,7 +478,7 @@ test("configuration changes validate without regenerating and govern the next pa
   ).toBe(true);
 });
 
-test("extended lengths update the numeric input maximum and disabling clamps to 40", async ({
+test("the numeric password length has a permanent 8 to 128 range", async ({
   page,
 }) => {
   await openApplication(page);
@@ -490,24 +486,44 @@ test("extended lengths update the numeric input maximum and disabling clamps to 
   const lengthInput = page.getByRole("spinbutton", {
     name: "Password Length",
   });
-  const extendedLengths = page.getByRole("checkbox", {
-    name: "Enable extended password lengths",
+  const decrement = page.getByRole("button", {
+    name: "Decrease password length",
+  });
+  const increment = page.getByRole("button", {
+    name: "Increase password length",
   });
 
-  await expect(lengthInput).toHaveAttribute("max", "40");
-  await extendedLengths.check();
   await expect(lengthInput).toHaveAttribute("max", "128");
+  await expect(page.getByText("8 to 128 characters")).toBeVisible();
+
+  await lengthInput.fill("40");
+  await lengthInput.press("Enter");
+  await expect(lengthInput).toHaveValue("40");
   await lengthInput.fill("41");
   await lengthInput.press("Enter");
   await expect(lengthInput).toHaveValue("41");
+  await lengthInput.fill("128");
+  await lengthInput.press("Enter");
+  await expect(lengthInput).toHaveValue("128");
+  await expect(increment).toBeDisabled();
+  await expect(decrement).toBeEnabled();
+  await decrement.click();
+  await expect(lengthInput).toHaveValue("127");
 
-  await extendedLengths.uncheck();
-  await expect(lengthInput).toHaveAttribute("max", "40");
-  await expect(lengthInput).toHaveValue("40");
-  await expect(page.getByText("8 to 40 characters")).toBeVisible();
+  await lengthInput.fill("8");
+  await lengthInput.press("Enter");
+  await expect(decrement).toBeDisabled();
+  await expect(increment).toBeEnabled();
+  await lengthInput.fill("7");
+  await expect(lengthInput).toHaveAttribute("aria-invalid", "true");
+  await lengthInput.press("Enter");
+  await expect(lengthInput).toHaveValue("8");
+  await lengthInput.fill("129");
+  await expect(lengthInput).toHaveAttribute("aria-invalid", "true");
+  await lengthInput.press("Enter");
+  await expect(lengthInput).toHaveValue("8");
 
   await page.getByRole("button", { name: "Restore Defaults" }).click();
-  await expect(extendedLengths).not.toBeChecked();
   await expect(lengthInput).toHaveValue("20");
 });
 
@@ -526,9 +542,6 @@ test("numeric length editing validates drafts, steps by one, persists valid chan
   const increment = page.getByRole("button", {
     name: "Increase password length",
   });
-  const extendedLengths = page.getByRole("checkbox", {
-    name: "Enable extended password lengths",
-  });
   const passwordBeforeChanges = await readDisplayedPassword(page);
   const callsBeforeChanges = await readWebCryptoCallCount(page);
 
@@ -537,7 +550,7 @@ test("numeric length editing validates drafts, steps by one, persists valid chan
   await expect(decrement).toBeVisible();
   await expect(increment).toBeVisible();
   await expect(lengthInput).toHaveAttribute("min", "8");
-  await expect(lengthInput).toHaveAttribute("max", "40");
+  await expect(lengthInput).toHaveAttribute("max", "128");
   await expect(lengthInput).toHaveAttribute("step", "1");
   const decrementBox = await decrement.boundingBox();
   const incrementBox = await increment.boundingBox();
@@ -555,12 +568,10 @@ test("numeric length editing validates drafts, steps by one, persists valid chan
       localStorage.getItem("password-generator.settings"),
     ),
   ).toBeNull();
-  await extendedLengths.check();
-  await expect(lengthInput).toHaveAttribute("max", "128");
+  await lengthInput.press("Enter");
   await expect(lengthInput).toHaveValue("9");
   let configuration = await readConfiguration(page);
   expect(configuration.length).toBe(9);
-  expect(configuration.enableExtendedPasswordLengths).toBe(true);
   expect(
     await localStorageContainsOnlyPreferences(page, configuration),
   ).toBe(true);
@@ -610,28 +621,17 @@ test("numeric length editing validates drafts, steps by one, persists valid chan
   await expect(increment).toBeEnabled();
   await lengthInput.fill("40");
   await lengthInput.press("Enter");
-  await extendedLengths.uncheck();
-  await expect(lengthInput).toHaveAttribute("max", "40");
   await expect(lengthInput).toHaveValue("40");
-  await expect(increment).toBeDisabled();
-
-  await extendedLengths.check();
-  await expect(lengthInput).toHaveAttribute("max", "128");
-  await lengthInput.fill("128");
-  await lengthInput.press("Enter");
+  await expect(increment).toBeEnabled();
+  await lengthInput.fill("127");
+  await increment.click();
   await expect(lengthInput).toHaveValue("128");
   await expect(increment).toBeDisabled();
-  await lengthInput.focus();
-  await extendedLengths.uncheck();
-  await expect(lengthInput).toHaveAttribute("max", "40");
-  await expect(lengthInput).toHaveValue("40");
-  await expect(increment).toBeDisabled();
 
-  const clampedConfiguration = await readConfiguration(page);
-  expect(clampedConfiguration.length).toBe(40);
-  expect(clampedConfiguration.enableExtendedPasswordLengths).toBe(false);
+  const maximumConfiguration = await readConfiguration(page);
+  expect(maximumConfiguration.length).toBe(128);
   expect(
-    await localStorageContainsOnlyPreferences(page, clampedConfiguration),
+    await localStorageContainsOnlyPreferences(page, maximumConfiguration),
   ).toBe(true);
   expect(await readDisplayedPassword(page) === passwordBeforeChanges).toBe(true);
   expect(await readWebCryptoCallCount(page)).toBe(callsBeforeChanges);
@@ -648,17 +648,12 @@ test("selects the full length on pointer and keyboard focus while preserving cur
   const decrement = page.getByRole("button", {
     name: "Decrease password length",
   });
-  const extendedLengths = page.getByRole("checkbox", {
-    name: "Enable extended password lengths",
-  });
-
   await expect(lengthInput).toHaveValue("20");
   await lengthInput.click();
   await page.keyboard.type("31");
   await expect(lengthInput).toHaveValue("31");
   await lengthInput.press("Enter");
 
-  await extendedLengths.check();
   await decrement.focus();
   await page.keyboard.press("Tab");
   await expect(lengthInput).toBeFocused();
@@ -778,14 +773,10 @@ test("Restore Defaults is right-aligned, keyboard accessible, and preserves the 
   });
   const restoreButton = page.getByRole("button", { name: "Restore Defaults" });
   const configurationArea = restoreButton.locator("xpath=..");
-  const extendedLengths = page.getByRole("checkbox", {
-    name: "Enable extended password lengths",
-  });
   const lengthInput = page.getByRole("spinbutton", {
     name: "Password Length",
   });
 
-  await extendedLengths.check();
   await lengthInput.fill("21");
   await lengthInput.press("Enter");
   const passwordBeforeRestore = await readDisplayedPassword(page);
@@ -808,7 +799,7 @@ test("Restore Defaults is right-aligned, keyboard accessible, and preserves the 
 
   await restoreButton.focus();
   await restoreButton.press("Enter");
-  await expect(extendedLengths).not.toBeChecked();
+  await expect(lengthInput).toHaveAttribute("max", "128");
   await expect(lengthInput).toHaveValue("20");
   expect(
     await localStorageContainsOnlyPreferences(page, DEFAULT_CONFIGURATION),
@@ -878,10 +869,6 @@ test("restores preferences after reload without restoring a password", async ({
   const lengthInput = page.getByRole("spinbutton", {
     name: "Password Length",
   });
-  const extendedLengths = page.getByRole("checkbox", {
-    name: "Enable extended password lengths",
-  });
-  await extendedLengths.check();
   await expect(lengthInput).toHaveAttribute("max", "128");
   await expect(page.getByText("8 to 128 characters")).toBeVisible();
   await lengthInput.fill("46");
@@ -895,7 +882,6 @@ test("restores preferences after reload without restoring a password", async ({
   expect(changedConfiguration.length).toBe(46);
   expect(changedConfiguration.symbols).toBe(false);
   expect(changedConfiguration.excludeAmbiguous).toBe(true);
-  expect(changedConfiguration.enableExtendedPasswordLengths).toBe(true);
   const displayedPassword = await readDisplayedPassword(page);
   expect(displayedPassword.length).toBe(DEFAULT_CONFIGURATION.length);
   expect(
@@ -906,7 +892,6 @@ test("restores preferences after reload without restoring a password", async ({
   await page.reload();
   await expect(lengthInput).toHaveValue("46");
   await expect(lengthInput).toHaveAttribute("max", "128");
-  await expect(extendedLengths).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Symbols" })).not.toBeChecked();
   await expect(
     page.getByRole("checkbox", { name: "Exclude Ambiguous Characters" }),
@@ -918,7 +903,6 @@ test("restores preferences after reload without restoring a password", async ({
   const restoredConfiguration = await readConfiguration(page);
   const reloadedPassword = await readDisplayedPassword(page);
   expect(restoredConfiguration.length).toBe(46);
-  expect(restoredConfiguration.enableExtendedPasswordLengths).toBe(true);
   expect(reloadedPassword).toHaveLength(46);
   expect(
     passwordSatisfiesConfiguration(reloadedPassword, restoredConfiguration),

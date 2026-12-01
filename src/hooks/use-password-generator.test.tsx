@@ -930,35 +930,31 @@ test("valid changes persist and invalid changes remain in memory without saving"
   assert.equal(storage.writeCount, 1);
 });
 
-test("disabling extended lengths clamps the selected length to 40", async () => {
+test("accepts the permanent maximum length and does not persist values above it", async () => {
   const { result } = testingLibrary.renderHook(() => usePasswordGenerator());
   await waitForInitialization(() => result.current.isInitialized);
 
   testingLibrary.act(() => {
     result.current.onConfigurationChange(
-      configuration({
-        length: 64,
-        enableExtendedPasswordLengths: true,
-      }),
+      configuration({ length: 128 }),
     );
   });
-  assert.equal(result.current.configuration.length, 64);
-
-  testingLibrary.act(() => {
-    result.current.onConfigurationChange(
-      configuration({
-        length: 64,
-        enableExtendedPasswordLengths: false,
-      }),
-    );
-  });
-
-  assert.equal(result.current.configuration.length, 40);
-  assert.equal(result.current.configuration.enableExtendedPasswordLengths, false);
+  assert.equal(result.current.configuration.length, 128);
   assert.equal(result.current.configurationValidation.isValid, true);
   assert.equal(
     JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY) ?? "null").settings.length,
-    40,
+    128,
+  );
+
+  testingLibrary.act(() => {
+    result.current.onConfigurationChange(configuration({ length: 129 }));
+  });
+
+  assert.equal(result.current.configuration.length, 129);
+  assert.equal(result.current.configurationValidation.isValid, false);
+  assert.equal(
+    JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY) ?? "null").settings.length,
+    128,
   );
 });
 
@@ -1373,9 +1369,6 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
     1,
   );
 
-  const extendedLengthsControl = testingLibrary.screen.getByRole("checkbox", {
-    name: /^Enable extended password lengths/,
-  });
   const lengthInputControl = testingLibrary.screen.getByRole("spinbutton", {
     name: "Password Length",
   });
@@ -1386,26 +1379,23 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
     name: "Increase password length",
   });
   if (
-    !(extendedLengthsControl instanceof dom.window.HTMLInputElement) ||
     !(lengthInputControl instanceof dom.window.HTMLInputElement) ||
     !(decrementButton instanceof dom.window.HTMLButtonElement) ||
     !(incrementButton instanceof dom.window.HTMLButtonElement)
   ) {
-    throw new Error("The extended-length checkbox or numeric input is missing.");
+    throw new Error("The numeric input or adjustment buttons are missing.");
   }
-  const extendedLengths = extendedLengthsControl;
   const lengthInput = lengthInputControl;
   const initialPassword = displayedPasswordText();
   const randomCallsBeforeLengthChanges = randomControl.calls;
 
-  assert.equal(extendedLengths.checked, false);
   assert.equal(lengthInput.type, "number");
   assert.equal(lengthInput.inputMode, "numeric");
   assert.equal(lengthInput.min, "8");
-  assert.equal(lengthInput.max, "40");
+  assert.equal(lengthInput.max, "128");
   assert.equal(lengthInput.step, "1");
   assert.equal(lengthInput.value, "20");
-  assert.ok(testingLibrary.screen.getByText("8 to 40 characters"));
+  assert.ok(testingLibrary.screen.getByText("8 to 128 characters"));
 
   await user.clear(lengthInput);
   assert.equal(lengthInput.value, "");
@@ -1435,7 +1425,7 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
   assert.equal(loadLengthFromTestStorage(), 31);
 
   await user.clear(lengthInput);
-  await user.type(lengthInput, "41");
+  await user.type(lengthInput, "129");
   await user.keyboard("{Enter}");
   assert.equal(lengthInput.value, "31");
   assert.equal(loadLengthFromTestStorage(), 31);
@@ -1462,26 +1452,18 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
   await user.clear(lengthInput);
   await user.type(lengthInput, "40");
   await user.keyboard("{Enter}");
-  assert.equal(incrementButton.disabled, true);
-
-  await user.click(extendedLengths);
-  assert.equal(lengthInput.max, "128");
-  assert.ok(testingLibrary.screen.getByText("8 to 128 characters"));
+  assert.equal(incrementButton.disabled, false);
   await user.clear(lengthInput);
-  await user.type(lengthInput, "128");
+  await user.type(lengthInput, "41");
   await user.keyboard("{Enter}");
+  assert.equal(lengthInput.value, "41");
+  await user.clear(lengthInput);
+  await user.type(lengthInput, "127");
+  await user.click(incrementButton);
   assert.equal(lengthInput.value, "128");
   assert.equal(incrementButton.disabled, true);
   assert.equal(decrementButton.disabled, false);
-
-  lengthInput.focus();
-  await user.click(extendedLengths);
-  assert.equal(extendedLengths.checked, false);
-  assert.equal(lengthInput.max, "40");
-  assert.equal(lengthInput.value, "40");
-
-  const lengthBeforeRestore = lengthInput.value;
-  assert.equal(loadLengthFromTestStorage(), Number(lengthBeforeRestore));
+  assert.equal(loadLengthFromTestStorage(), 128);
   assert.equal(randomControl.calls, randomCallsBeforeLengthChanges);
   assert.ok(
     displayedPasswordText() === initialPassword,
@@ -1489,8 +1471,7 @@ test("page supports keyboard workflow, action guards, and accessible feedback", 
   );
 
   await user.click(requireButton("Restore Defaults"));
-  assert.equal(extendedLengths.checked, false);
-  assert.equal(lengthInput.max, "40");
+  assert.equal(lengthInput.max, "128");
   assert.equal(lengthInput.value, "20");
   assert.equal(loadLengthFromTestStorage(), DEFAULT_CONFIGURATION.length);
 

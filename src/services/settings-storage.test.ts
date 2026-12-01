@@ -110,7 +110,6 @@ test("loads valid saved settings", () => {
     symbols: false,
     excludeAmbiguous: true,
     requireEachCategory: false,
-    enableExtendedPasswordLengths: true,
   });
   storage.values.set(
     SETTINGS_STORAGE_KEY,
@@ -123,12 +122,42 @@ test("loads valid saved settings", () => {
   assert.deepEqual(loadSettings(storage).configuration, saved);
 });
 
+test("ignores the legacy length preference and omits it from later saves", () => {
+  const storage = new MockStorage();
+  const legacySettings = {
+    ...configuration({ length: 128 }),
+    enableExtendedPasswordLengths: true,
+  };
+  storage.values.set(
+    SETTINGS_STORAGE_KEY,
+    JSON.stringify({
+      version: SETTINGS_STORAGE_VERSION,
+      settings: legacySettings,
+    }),
+  );
+
+  const result = loadSettings(storage);
+  assert.deepEqual(result.configuration, configuration({ length: 128 }));
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      result.configuration,
+      "enableExtendedPasswordLengths",
+    ),
+    false,
+  );
+  assert.equal(saveSettings(result.configuration, storage), true);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      JSON.parse(storage.values.get(SETTINGS_STORAGE_KEY)!).settings,
+      "enableExtendedPasswordLengths",
+    ),
+    false,
+  );
+});
+
 test("saves a valid configuration to the named key in the versioned format", () => {
   const storage = new MockStorage();
-  const saved = configuration({
-    length: 46,
-    enableExtendedPasswordLengths: true,
-  });
+  const saved = configuration({ length: 128 });
 
   assert.equal(saveSettings(saved, storage), true);
   assert.equal(storage.values.has(SETTINGS_STORAGE_KEY), true);
@@ -141,7 +170,7 @@ test("saves a valid configuration to the named key in the versioned format", () 
   );
 });
 
-test("persists only the eight supported configuration properties", () => {
+test("persists only the seven supported configuration properties", () => {
   const storage = new MockStorage();
   const settingsWithExtraState = {
     ...configuration(),
@@ -158,7 +187,6 @@ test("persists only the eight supported configuration properties", () => {
   assert.deepEqual(
     Object.keys(parsed.settings as Record<string, unknown>).sort(),
     [
-      "enableExtendedPasswordLengths",
       "excludeAmbiguous",
       "length",
       "lowercase",
@@ -275,6 +303,26 @@ test("falls back for invalid length", () => {
       settings: {
         ...DEFAULT_CONFIGURATION,
         length: 7,
+      },
+    }),
+  );
+
+  assert.deepEqual(
+    loadSettings(storage).configuration,
+    DEFAULT_CONFIGURATION,
+  );
+});
+
+test("falls back for a saved length above the permanent maximum", () => {
+  const storage = new MockStorage();
+  storage.values.set(
+    SETTINGS_STORAGE_KEY,
+    JSON.stringify({
+      version: SETTINGS_STORAGE_VERSION,
+      settings: {
+        ...DEFAULT_CONFIGURATION,
+        length: 129,
+        enableExtendedPasswordLengths: true,
       },
     }),
   );

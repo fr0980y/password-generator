@@ -1,7 +1,6 @@
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  STANDARD_MAX_PASSWORD_LENGTH,
 } from "./password-generator.constants";
 import type {
   PasswordConfiguration,
@@ -25,16 +24,10 @@ export function validatePasswordConfiguration(
 
   if (
     typeof configuration.excludeAmbiguous !== "boolean" ||
-    typeof configuration.requireEachCategory !== "boolean" ||
-    typeof configuration.enableExtendedPasswordLengths !== "boolean"
+    typeof configuration.requireEachCategory !== "boolean"
   ) {
     errors.push("Configuration options must be boolean values.");
   }
-
-  const maximumLength =
-    configuration.enableExtendedPasswordLengths === true
-      ? MAX_PASSWORD_LENGTH
-      : STANDARD_MAX_PASSWORD_LENGTH;
 
   if (
     typeof configuration.length !== "number" ||
@@ -43,10 +36,10 @@ export function validatePasswordConfiguration(
     errors.push("Password length must be a whole number.");
   } else if (
     configuration.length < MIN_PASSWORD_LENGTH ||
-    configuration.length > maximumLength
+    configuration.length > MAX_PASSWORD_LENGTH
   ) {
     errors.push(
-      `Password length must be between ${MIN_PASSWORD_LENGTH} and ${maximumLength} characters.`,
+      `Password length must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
     );
   }
 

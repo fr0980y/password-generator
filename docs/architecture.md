@@ -523,7 +523,6 @@ interface PasswordConfiguration {
   symbols: boolean;
   excludeAmbiguous: boolean;
   requireEachCategory: boolean;
-  enableExtendedPasswordLengths: boolean;
 }
 ```
 
@@ -541,13 +540,11 @@ const DEFAULT_CONFIGURATION = {
   numbers: true,
   symbols: true,
   excludeAmbiguous: false,
-  requireEachCategory: true,
-  enableExtendedPasswordLengths: false
+  requireEachCategory: true
 };
 ```
 
-The standard maximum is 40 characters. Enabling `enableExtendedPasswordLengths`
-allows lengths up to 128 characters.
+Password lengths have a permanent minimum of 8 and maximum of 128 characters.
 
 ### 8.3 Validation
 
@@ -568,9 +565,8 @@ The generation module independently validates its input before generating a pass
 
 This provides a consistent validation mechanism and protects the generation module from invalid inputs regardless of where they originate.
 
-The minimum length is 8. The active maximum is 40 unless
-`enableExtendedPasswordLengths` is `true`, in which case it is 128. Other
-category-selection and require-each-category rules remain unchanged.
+The minimum length is 8 and the maximum is 128. Other category-selection and
+require-each-category rules remain unchanged.
 
 ### 8.4 Configuration Changes
 
@@ -627,15 +623,16 @@ Example:
     "numbers": true,
     "symbols": true,
     "excludeAmbiguous": false,
-    "requireEachCategory": true,
-    "enableExtendedPasswordLengths": false
+    "requireEachCategory": true
   }
 }
 ```
 
-Schema version 2 includes the extended-length preference. The previous schema is
-unsupported and falls back to current defaults; no backward-compatibility
-migration is implemented for this unreleased project.
+Schema version 2 remains current. Version-2 payloads created before the
+permanent maximum was introduced may contain an obsolete length-toggle field;
+the loader ignores unknown fields, preserves valid lengths through 128, and
+validates every restored configuration. New saves omit unknown and obsolete
+fields. Version 1 remains unsupported and falls back to current defaults.
 
 ### 9.4 Storage Failure Handling
 

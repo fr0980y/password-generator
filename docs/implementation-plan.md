@@ -488,33 +488,30 @@ Prepare and deploy the production application through the existing GitHub and Cl
 
 The application is deployed successfully, accessible over HTTPS, installable where supported, and fully functional under the production configuration.
 
-### Phase 11 — Password Actions and Extended Lengths
+### Phase 11 — Password Actions and Length Range
 
 **Status:** Completed
 
 #### Objective
 
 Keep the primary password actions with the displayed password and provide an
-optional, persisted setting for password lengths above the standard 40-character
-maximum.
+8–128 password-length range.
 
 #### Completed Tasks
 
 - [x] Move Generate Password into the password card beside Copy.
 - [x] Apply stacked narrow-mobile, equal-width intermediate, and 2:1 wider-screen button layouts.
-- [x] Set the default password length to 20 and standard maximum to 40.
-- [x] Add the disabled-by-default extended-length setting with a maximum of 128.
-- [x] Clamp the selected length to 40 when extended lengths are disabled.
-- [x] Validate both length modes while preserving existing category and generation behavior.
-- [x] Persist the setting using storage schema version 2 without a version-1 migration.
+- [x] Set the default password length to 20 and permanent maximum to 128.
+- [x] Validate the permanent range while preserving existing category and generation behavior.
+- [x] Persist settings using storage schema version 2 without a version-1 migration.
 - [x] Add validation, hook/UI, persistence, and production-export browser tests.
 - [x] Update requirements, architecture, security, UI, and test documentation.
 
 #### Completion Criteria
 
-The new setting controls the numeric input maximum and validation limit, is
-restored from local preferences, and never causes generated passwords to be
-persisted.
+The permanent range controls the numeric input maximum and validation limit,
+is restored from local preferences, and never causes generated passwords to
+be persisted.
 The existing Web Crypto generation algorithm and failure behavior remain
 unchanged.
 

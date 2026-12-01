@@ -212,9 +212,11 @@ The settings are small, non-sensitive preferences that do not justify a database
 Use browser `localStorage` to persist password-generation preferences.
 
 Persist only the configuration object, using a versioned storage structure.
-The current schema is version 2 and includes `enableExtendedPasswordLengths`.
-The previous schema is unsupported and falls back to defaults; it is not
-migrated for this unreleased project.
+The current schema is version 2 and stores the password length and character
+preferences. Version-2 payloads with the retired optional length-toggle field
+remain readable: unknown fields are discarded, and the length is validated
+against the permanent 8–128 range. New saves do not include that field. Version
+1 remains unsupported and falls back to defaults.
 
 Do not persist:
 

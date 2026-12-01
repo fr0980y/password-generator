@@ -104,7 +104,7 @@ The main screen should contain the following sections, in order:
 │              CONFIGURATION                  │
 │                                              │
 │  Password Length                             │
-│  [────────────●────────────] 20              │
+│  [ − ] [             20             ] [ + ] │
 │                                              │
 │  Character Types                             │
 │  [✓] Uppercase     [✓] Lowercase             │
@@ -112,7 +112,6 @@ The main screen should contain the following sections, in order:
 │                                              │
 │  [ ] Exclude Ambiguous Characters            │
 │  [✓] Require Every Selected Character Type   │
-│  [ ] Enable extended password lengths        │
 │                                              │
 ├──────────────────────────────────────────────┤
 │                                              │
@@ -340,17 +339,16 @@ it; after that selection, preserve normal cursor-based editing.
 Requirements:
 
 - Minimum: 8.
-- Standard maximum: 40.
-- Optional extended maximum: 128.
+- Maximum: 128.
 - Default: 20.
-- Set the input minimum, active maximum, and step to 8, 40 or 128, and 1.
-- Keep the active maximum in the helper text.
+- Set the input minimum, maximum, and step to 8, 128, and 1.
+- Keep the supported range in the helper text.
 - Allow the input to be temporarily empty while editing.
 - Commit a valid integer on Enter or blur; restore the last valid value after
   empty, incomplete, or out-of-range input.
 - Do not persist incomplete or invalid values.
 - Each step button changes the current valid value by exactly one.
-- Disable decrement at the minimum and increment at the active maximum.
+- Disable decrement at 8 and increment at 128.
 - Use a numeric input mode on mobile and retain keyboard access and visible
   focus for the input and both step buttons.
 
@@ -399,13 +397,7 @@ The user must explicitly select Generate Password to apply the updated configura
 
 Configuration changes should be saved automatically when possible.
 
-### 8.6 Extended Password Lengths
-
-Provide an unchecked-by-default option labeled "Enable extended password lengths" with helper text: "Allow passwords longer than 40 characters, up to 128 characters."
-
-When enabled, the numeric input maximum is 128. When disabled, the maximum is 40; if the selected length exceeds 40 when disabled, reduce it to 40. The minimum remains 8 in either mode.
-
-### 8.7 Invalid Configuration
+### 8.6 Invalid Configuration
 
 When the configuration is invalid:
 

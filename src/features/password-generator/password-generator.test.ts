@@ -87,12 +87,11 @@ test("generates exactly the configured password length", () => {
   });
 });
 
-test("generates an extended password without changing the generation algorithm", () => {
+test("generates a password at the permanent maximum length", () => {
   withCrypto(() => 0, () => {
     const password = generatePassword(
       configuration({
         length: 128,
-        enableExtendedPasswordLengths: true,
       }),
     );
 

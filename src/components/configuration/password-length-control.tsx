@@ -8,7 +8,6 @@
  * ```tsx
  * <PasswordLengthControl
  *   length={length}
- *   maxLength={maximumLength}
  *   onLengthChange={handleLengthChange}
  * />
  * ```
@@ -16,7 +15,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MIN_PASSWORD_LENGTH } from "../../features/password-generator/password-generator.constants";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "../../features/password-generator/password-generator.constants";
 import styles from "./password-length-control.module.css";
 
 /**
@@ -25,20 +27,17 @@ import styles from "./password-length-control.module.css";
 export interface PasswordLengthControlProps {
   /** Current password length value controlled by the parent. */
   length: number;
-  /** Maximum password length allowed by the active configuration. */
-  maxLength: number;
   /** Receives a validated integer length when editing is committed. */
   onLengthChange: (length: number) => void;
 }
 
 /**
- * Parses a complete integer length within the active range.
+ * Parses a complete integer length within the supported range.
  *
  * @param value - Current editable input string.
- * @param maxLength - Maximum allowed length in the current mode.
  * @returns A valid length, or `null` for empty, incomplete, or out-of-range input.
  */
-function parseValidLength(value: string, maxLength: number): number | null {
+function parseValidLength(value: string): number | null {
   if (value.trim() === "") {
     return null;
   }
@@ -47,7 +46,7 @@ function parseValidLength(value: string, maxLength: number): number | null {
   if (
     !Number.isSafeInteger(parsedLength) ||
     parsedLength < MIN_PASSWORD_LENGTH ||
-    parsedLength > maxLength
+    parsedLength > MAX_PASSWORD_LENGTH
   ) {
     return null;
   }
@@ -63,12 +62,11 @@ function parseValidLength(value: string, maxLength: number): number | null {
  * controlled configuration. Step buttons apply one change from the valid
  * draft, if present, or from the current configuration otherwise.
  *
- * @param props - Current length, active maximum, and change callback.
+ * @param props - Current length and change callback.
  * @returns A labeled numeric input with accessible step buttons.
  */
 export function PasswordLengthControl({
   length,
-  maxLength,
   onLengthChange,
 }: PasswordLengthControlProps) {
   const [inputValue, setInputValue] = useState(String(length));
@@ -80,10 +78,10 @@ export function PasswordLengthControl({
     lastCommittedLengthRef.current = length;
     inputValueRef.current = String(length);
     setInputValue(inputValueRef.current);
-  }, [length, maxLength]);
+  }, [length]);
 
   const commitLength = (value: string) => {
-    const parsedLength = parseValidLength(value, maxLength);
+    const parsedLength = parseValidLength(value);
     if (parsedLength === null) {
       inputValueRef.current = String(length);
       setInputValue(inputValueRef.current);
@@ -99,11 +97,11 @@ export function PasswordLengthControl({
   };
 
   const stepLength = (direction: -1 | 1) => {
-    const baseLength = parseValidLength(inputValueRef.current, maxLength) ?? length;
+    const baseLength = parseValidLength(inputValueRef.current) ?? length;
     const nextLength = baseLength + direction;
     if (
       nextLength < MIN_PASSWORD_LENGTH ||
-      nextLength > maxLength
+      nextLength > MAX_PASSWORD_LENGTH
     ) {
       return;
     }
@@ -119,7 +117,7 @@ export function PasswordLengthControl({
   const focusRemainsInControl = (target: EventTarget | null) =>
     target instanceof Node && controlRef.current?.contains(target) === true;
 
-  const stepBase = parseValidLength(inputValue, maxLength) ?? length;
+  const stepBase = parseValidLength(inputValue) ?? length;
 
   return (
     <div className={styles.control} ref={controlRef}>
@@ -153,12 +151,12 @@ export function PasswordLengthControl({
           type="number"
           inputMode="numeric"
           min={MIN_PASSWORD_LENGTH}
-          max={maxLength}
+          max={MAX_PASSWORD_LENGTH}
           step={1}
           value={inputValue}
           aria-describedby="password-length-hint"
           aria-invalid={
-            inputValue !== "" && parseValidLength(inputValue, maxLength) === null
+            inputValue !== "" && parseValidLength(inputValue) === null
           }
           onChange={(event) => {
             inputValueRef.current = event.currentTarget.value;
@@ -183,7 +181,7 @@ export function PasswordLengthControl({
           type="button"
           className={styles.adjustButton}
           aria-label="Increase password length"
-          disabled={stepBase >= maxLength}
+          disabled={stepBase >= MAX_PASSWORD_LENGTH}
           onClick={() => stepLength(1)}
           onBlur={(event) => {
             if (!focusRemainsInControl(event.relatedTarget)) {
@@ -196,7 +194,7 @@ export function PasswordLengthControl({
       </div>
 
       <p id="password-length-hint" className={styles.hint}>
-        {MIN_PASSWORD_LENGTH} to {maxLength} characters
+        {MIN_PASSWORD_LENGTH} to {MAX_PASSWORD_LENGTH} characters
       </p>
     </div>
   );

@@ -85,9 +85,9 @@ The current test command bundles the test entry points with esbuild and runs the
 
 On November 23, 2026, `npm test` completed successfully: **108 tests passed, 0 failed**. The script builds and runs these eight test files:
 
-- `src/features/password-generator/password-generator.validation.test.ts`: configuration validation for the 40-character standard and 128-character extended limits, existing category rules, and approved character sets.
-- `src/features/password-generator/password-generator.test.ts`: generated-password constraints, 128-character extended generation, invalid configuration, controlled Web Crypto failures, rejection sampling, and secure shuffle behavior.
-- `src/services/settings-storage.test.ts`: version-2 settings serialization, extended preference round trips, validation, defaults, no version-1 migration, and simulated storage failures using an in-memory adapter.
+- `src/features/password-generator/password-generator.validation.test.ts`: configuration validation for the permanent 8–128 range, existing category rules, and approved character sets.
+- `src/features/password-generator/password-generator.test.ts`: generated-password constraints, generation at the 128-character maximum, invalid configuration, controlled Web Crypto failures, rejection sampling, and secure shuffle behavior.
+- `src/services/settings-storage.test.ts`: version-2 settings serialization, legacy-field compatibility, validation, defaults, no version-1 migration, and simulated storage failures using an in-memory adapter.
 - `src/services/clipboard.test.ts`: Clipboard API forwarding and failure handling using mocked browser globals; it does not access the operating-system clipboard.
 - `src/hooks/use-password-generator.test.tsx`: hook and page initialization, generation, settings behavior, errors, keyboard interaction, and feedback using React Testing Library and jsdom. Web Crypto, storage, and clipboard behavior is controlled or mocked.
 - `src/app/error.test.tsx`: error fallback and recovery interactions using React Testing Library and jsdom.
@@ -98,7 +98,7 @@ This passing result describes the current Node.js test run, not completion of ev
 
 ### 3.2 Playwright Smoke Test and Implemented Browser Workflows
 
-Playwright is configured to run against the production export in `out/`. The Chromium suite contains the infrastructure smoke test and application workflows in `tests/e2e/application-workflows.spec.ts`. The workflows verify the initial generated password and configuration, in-card actions, numeric password-length editing and clamp behavior for optional extended lengths, responsive button layouts and a consistent length input at mobile/intermediate/desktop widths, explicit generation and validation recovery, clipboard writes and timed success feedback, and preferences-only localStorage persistence with an extended-length preference and a length above 40 restored after reload. The tests use real browser APIs, isolate state using Playwright's per-test browser contexts, and do not log generated passwords.
+Playwright is configured to run against the production export in `out/`. The Chromium suite contains the infrastructure smoke test and application workflows in `tests/e2e/application-workflows.spec.ts`. The workflows verify the initial generated password and configuration, in-card actions, the fixed 8–128 numeric password-length range and its controls, responsive button layouts and a consistent length input at mobile/intermediate/desktop widths, explicit generation and validation recovery, clipboard writes and timed success feedback, and preferences-only localStorage persistence with lengths above 40 restored after reload. The tests use real browser APIs, isolate state using Playwright's per-test browser contexts, and do not log generated passwords.
 
 The build generates `out/_headers`, and Node.js tests verify inline-script
 hash extraction and policy generation. The local static server applies this
@@ -147,11 +147,11 @@ Test the centralized configuration validation module.
 | UT-005 | Only symbols enabled | Valid configuration |
 | UT-006 | No categories enabled | Invalid configuration |
 | UT-007 | Minimum password length | Valid configuration when other rules are satisfied |
-| UT-008 | Length 40 with extended lengths disabled | Valid configuration |
-| UT-008a | Length 41 with extended lengths disabled | Invalid configuration |
-| UT-008b | Length 128 with extended lengths enabled | Valid configuration |
+| UT-008 | Length 40 | Valid configuration |
+| UT-008a | Length 41 | Valid configuration |
+| UT-008b | Length 128 | Valid configuration |
 | UT-009 | Length below minimum | Invalid configuration |
-| UT-010 | Length 129 with extended lengths enabled | Invalid configuration |
+| UT-010 | Length 129 | Invalid configuration |
 | UT-011 | Length smaller than selected category count with enforcement enabled | Invalid configuration |
 | UT-012 | Length smaller than selected category count with enforcement disabled | Valid configuration if all other rules are satisfied |
 | UT-013 | Invalid length data type | Invalid configuration |
@@ -187,7 +187,7 @@ Verify the generation algorithm independently of React and the user interface.
 |---|---|---|
 | UT-030 | Generate password with default settings | Valid 20-character password |
 | UT-031 | Generate minimum-length password | Correctly generates 8 characters |
-| UT-032 | Generate extended maximum-length password | Correctly generates 128 characters when enabled |
+| UT-032 | Generate maximum-length password | Correctly generates 128 characters |
 | UT-033 | All categories enabled | Output uses only approved character sets |
 | UT-034 | Single category enabled | Output contains only that category |
 | UT-035 | Multiple categories enabled | Output contains only selected categories |
@@ -224,7 +224,8 @@ Do not attempt to prove cryptographic security through statistical distribution 
 | Test ID | Scenario | Expected Result |
 |---|---|---|
 | UT-050 | No saved settings | Defaults are returned |
-| UT-051 | Saved extended-length setting and length above 40 | Saved configuration is restored |
+| UT-051 | Saved length above 40 | Saved configuration is restored |
+| UT-051a | Legacy optional length-toggle field with valid length 128 | Field is ignored and length is restored |
 | UT-052 | Save settings | Correct versioned structure is stored |
 | UT-053 | Reset settings | Defaults are persisted |
 | UT-054 | Corrupt JSON | Application recovers using defaults |
@@ -274,15 +275,14 @@ Verify:
 - The same numeric input and adjacent decrement/increment buttons are visible at mobile, intermediate, and desktop widths.
 - Decrement appears before the input and increment after it; the row fills its parent width, the input flexes, and its number is centered.
 - Initial mouse and keyboard focus selects the entire number, typing replaces it, and cursor movement allows partial edits afterward.
-- The input starts at 20, has minimum 8, step 1, and maximum 40 by default or 128 when extended lengths are enabled; helper text reflects the active maximum.
+- The input starts at 20, has minimum 8, maximum 128, and step 1; helper text shows the permanent range.
 - Single-digit and multi-digit valid values commit on Enter or blur and persist through localStorage.
 - Empty, incomplete, and out-of-range values remain temporary while editing and restore the last valid value on commit.
 - Each button changes the valid draft or configured length by exactly one, has an accessible name, and is keyboard accessible.
-- Decrement and increment are disabled at the minimum and active maximum in both standard and extended modes.
-- Disabling extended lengths while the current length exceeds 40 clamps it to 40.
-- Disabling extended lengths while editing a length of 128 clamps the input and configuration to 40.
+- Decrement is disabled at 8 and increment is disabled at 128.
+- Direct entry of 40, 41, and 128 commits successfully; values below 8 or above 128 are rejected.
 - Length changes persist in localStorage and do not generate or replace a password.
-- Restore Defaults disables extended lengths and restores length 20.
+- Restore Defaults restores length 20.
 - Changing length updates configuration.
 - Each character-category checkbox updates independently.
 - Ambiguous-character exclusion updates configuration.
@@ -386,7 +386,7 @@ End-to-end tests should verify complete workflows in a real browser environment.
 
 - [x] Open the application with no previously saved settings.
 - [x] Verify default settings are loaded.
-- [x] Verify extended lengths are disabled and the active control maximum is 40.
+- [x] Verify the control maximum is always 128 and no length-toggle control is present.
 - [x] Verify Generate and Copy are inside the password card and no duplicate Generate action exists.
 - [x] Verify a password is generated automatically.
 - [x] Verify the password has the expected default length.
@@ -396,10 +396,10 @@ End-to-end tests should verify complete workflows in a real browser environment.
 ### 7.2 Subsequent Launch
 
 - [x] Change configuration settings.
-- [x] Enable extended lengths and select a length above 40.
+- [x] Select a length above 40.
 - [x] Reload the application.
 - [x] Verify settings are restored.
-- [x] Verify extended lengths remain enabled and the length above 40 is retained.
+- [x] Verify the length above 40 is retained.
 - [x] Verify a fresh password is generated.
 - [x] Verify the previous password is not restored.
 
@@ -408,8 +408,7 @@ End-to-end tests should verify complete workflows in a real browser environment.
 - [x] Change password length.
 - [x] Change character categories.
 - [x] Change ambiguous-character exclusion.
-- [x] Enable extended lengths and verify the active control maximum changes to 128.
-- [x] Disable extended lengths and verify the maximum changes to 40 and an over-limit length clamps to 40.
+- [x] Verify the control maximum remains 128 while editing lengths above 40.
 - [ ] Change category enforcement.
 - [x] Verify the displayed password remains unchanged while settings are modified.
 - [x] Select Generate Password.
@@ -426,10 +425,10 @@ End-to-end tests should verify complete workflows in a real browser environment.
 
 ### 7.5 Restore Defaults Workflow
 
-- [x] Change configuration settings, including extended lengths and a length above 40.
+- [x] Change configuration settings, including a length above 40.
 - [ ] Generate a password.
 - [x] Select Restore Defaults.
-- [x] Verify extended lengths are disabled and the length returns to 20.
+- [x] Verify the length returns to 20.
 - [ ] Verify the displayed password remains unchanged.
 - [ ] Reload the application.
 - [ ] Verify defaults remain saved.

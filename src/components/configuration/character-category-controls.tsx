@@ -163,24 +163,6 @@ export function CharacterCategoryControls({
           </span>
         </label>
 
-        <label className={styles.optionLabel}>
-          <input
-            type="checkbox"
-            checked={configuration.enableExtendedPasswordLengths}
-            onChange={(event) =>
-              onConfigurationChange({
-                ...configuration,
-                enableExtendedPasswordLengths: event.currentTarget.checked,
-              })
-            }
-          />
-          <span>
-            <strong>Enable extended password lengths</strong>
-            <small>
-              Allow passwords longer than 40 characters, up to 128 characters.
-            </small>
-          </span>
-        </label>
       </fieldset>
     </div>
   );
