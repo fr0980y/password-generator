@@ -2,8 +2,8 @@
 
 **Project:** Password Generator  
 **Document Version:** 1.0  
-**Status:** Proposed  
-**Last Updated:** November 23, 2026
+**Status:** Current automated coverage and manual acceptance plan
+**Last Updated:** December 1, 2026
 
 ## 1. Purpose
 
@@ -124,7 +124,10 @@ The following browser checks remain manual acceptance work:
 - PWA installation where supported.
 - Manual accessibility and screen-reader verification.
 
-The browser suite does not yet cover all browser layout, permission-failure, service-worker, offline, or deployed-header behavior. jsdom remains useful for fast component tests but does not replace these real-browser checks.
+The browser suite covers selected responsive layouts, not the full viewport
+matrix or other browser engines. Clipboard-denial, service-worker, offline, and
+deployed-header behavior remain manual acceptance work. jsdom remains useful for
+fast component tests but does not replace these real-browser checks.
 
 ### 3.3 Planned Coverage Catalog
 
@@ -156,8 +159,8 @@ Test the centralized configuration validation module.
 | UT-008b | Length 128 | Valid configuration |
 | UT-009 | Length below minimum | Invalid configuration |
 | UT-010 | Length 129 | Invalid configuration |
-| UT-011 | Length smaller than selected category count with enforcement enabled | Invalid configuration |
-| UT-012 | Length smaller than selected category count with enforcement disabled | Valid configuration if all other rules are satisfied |
+| UT-011 | Directly supplied length below the minimum with enforcement enabled | Invalid configuration; the category-count guard is also defensive |
+| UT-012 | Directly supplied length below the minimum with enforcement disabled | Invalid configuration because the supported minimum still applies |
 | UT-013 | Invalid length data type | Invalid configuration |
 | UT-014 | Invalid category values | Invalid configuration |
 
@@ -458,10 +461,10 @@ End-to-end tests should verify complete workflows in a real browser environment.
 - [x] Verify the validation message is clear.
 - [x] Enable categories.
 - [x] Verify validation recovers.
-- [ ] Configure too few characters for the selected categories with enforcement enabled.
-- [ ] Verify generation is prevented.
-- [ ] Increase password length.
-- [ ] Verify generation becomes available.
+The category-count validation cannot be triggered independently through the
+current UI: password length cannot be committed below 8 and there are at most
+four selected categories. Generator-level validation still retains this
+defensive constraint.
 
 ### 7.7 Storage Failure Workflow
 
@@ -511,22 +514,28 @@ End-to-end tests should verify complete workflows in a real browser environment.
 
 Security and privacy verification are critical release requirements.
 
-The checks below are verification requirements, not a report of completed testing. Current unit and jsdom tests cover selected code paths; browser/network behavior and deployed policy enforcement remain unverified.
+The checks below distinguish implemented local verification from outstanding
+coverage. A checked item has source-review or automated local evidence; it does
+not imply deployed verification. Node.js tests cover the generator,
+persistence, and service contracts; Playwright verifies selected browser
+workflows, same-origin requests, generated headers, and CSP enforcement against
+the production static export. Deployed HTTPS/HSTS, service-worker/offline
+behavior, and unchecked items remain unverified.
 
 ### 8.1 Password Handling
 
 Verify that:
 
-- [ ] Passwords are generated locally.
-- [ ] Passwords are never sent to an application server.
-- [ ] Passwords are never sent to third-party services.
-- [ ] Passwords are never written to localStorage.
-- [ ] Passwords are never written to sessionStorage.
-- [ ] Passwords are not stored in IndexedDB.
-- [ ] Passwords are not included in URL parameters.
-- [ ] Passwords are not included in console output.
-- [ ] Passwords are not included in application error messages.
-- [ ] Passwords are not included in test diagnostics or screenshots.
+- [x] Passwords are generated locally.
+- [x] Passwords are never sent to an application server.
+- [x] Passwords are never sent to third-party services.
+- [x] Passwords are never written to localStorage.
+- [x] Passwords are never written to sessionStorage.
+- [x] Passwords are not stored in IndexedDB.
+- [x] Passwords are not included in URL parameters.
+- [x] Passwords are not included in console output.
+- [x] Passwords are not included in application error messages.
+- [x] Passwords are not included in test diagnostics or screenshots.
 
 The application must not implement password history or other application-managed password persistence.
 
@@ -534,19 +543,19 @@ The application must not implement password history or other application-managed
 
 Verify that:
 
-- [ ] Web Crypto is used for random-number generation.
-- [ ] `Math.random()` is not used for password generation or shuffling.
-- [ ] Rejection sampling is implemented correctly.
-- [ ] The final password satisfies all selected constraints.
-- [ ] There is no insecure fallback when Web Crypto is unavailable.
+- [x] Web Crypto is used for random-number generation.
+- [x] `Math.random()` is not used for password generation or shuffling.
+- [x] Rejection sampling is implemented correctly.
+- [x] The final password satisfies all selected constraints.
+- [x] There is no insecure fallback when Web Crypto is unavailable.
 
 ### 8.3 Network Activity
 
 Use browser developer tools or automated network inspection to verify that:
 
-- [ ] Password generation causes no network requests.
-- [ ] Configuration changes cause no network requests.
-- [ ] Copying a password causes no application network request.
+- [x] Password generation causes no network requests.
+- [x] Configuration changes cause no network requests.
+- [x] Copying a password causes no application network request.
 - [x] No analytics or tracking requests occur.
 - [x] No advertising requests occur.
 - [x] No unnecessary third-party runtime requests occur.
@@ -557,30 +566,30 @@ Normal requests for application delivery and updates are expected.
 
 Inspect browser storage to verify that:
 
-- [ ] Only the approved settings structure is persisted.
-- [ ] The stored structure includes a schema version.
-- [ ] No generated password is present.
-- [ ] No password history is present.
-- [ ] No unnecessary user information is stored.
+- [x] Only the approved settings structure is persisted.
+- [x] The stored structure includes a schema version.
+- [x] No generated password is present.
+- [x] No password history is present.
+- [x] No unnecessary user information is stored.
 
 ### 8.5 Clipboard
 
 Verify that:
 
-- [ ] Clipboard access occurs only following explicit user interaction.
-- [ ] Clipboard failures are handled safely.
-- [ ] The application does not attempt to read clipboard contents.
-- [ ] Clipboard contents are not retained by the application.
+- [x] Clipboard access occurs only following explicit user interaction.
+- [x] Clipboard failures are handled safely.
+- [x] The application does not attempt to read clipboard contents.
+- [x] Clipboard contents are not retained by the application.
 
 ### 8.6 Dependencies and Content Security Policy
 
 Verify that:
 
-- [ ] Production dependencies are reviewed.
-- [ ] Unnecessary dependencies are removed.
+- [x] Production dependencies are reviewed.
+- [x] Unnecessary dependencies are removed.
 - [ ] Known dependency vulnerabilities are reviewed and addressed.
-- [ ] The Content Security Policy is appropriate for the application.
-- [ ] The policy does not permit unnecessary external script execution.
+- [x] The Content Security Policy is appropriate for the application.
+- [x] The policy does not permit unnecessary external script execution.
 - [ ] The application works under the deployed security policy.
 
 The static build generates Cloudflare Pages headers, and Node.js tests verify
@@ -594,9 +603,9 @@ still require Cloudflare Pages preview verification.
 
 Verify that:
 
-- [ ] The service worker only caches intended application resources.
-- [ ] No generated password is written to Cache Storage.
-- [ ] No sensitive information is included in cached requests or responses.
+- [x] The service worker only caches intended application resources.
+- [x] No generated password is written to Cache Storage.
+- [x] No sensitive information is included in cached requests or responses.
 - [ ] Cache updates do not break application functionality.
 - [ ] Offline behavior does not introduce unexpected network dependencies.
 
@@ -805,17 +814,15 @@ During development:
 3. Run relevant integration tests.
 4. Run linting and TypeScript checks.
 
-Before a release, the following is the target sequence; end-to-end and coverage steps require their planned tooling to be implemented first:
+Before a release, use this sequence. The E2E command rebuilds the production
+export; there is no coverage-generation script in the current package:
 
-1. Run the complete unit test suite.
-2. Run the complete component test suite.
-3. Run the complete end-to-end suite.
-4. Run linting and TypeScript checks.
-5. Generate and review test coverage.
-6. Build the production application.
-7. Perform security and privacy verification.
-8. Perform browser and responsive testing.
-9. Verify the deployed application.
+1. Run `npm test`.
+2. Run `npm run lint` and `npx tsc --noEmit`.
+3. Run `npm run build`.
+4. Run `npm run test:e2e`.
+5. Complete remaining security, accessibility, cross-browser, offline, and
+   deployed-environment acceptance checks.
 
 ---
 
@@ -861,20 +868,20 @@ Any issue involving unintended password storage, transmission, or exposure must 
 
 The application is ready for its initial release when:
 
-- [ ] All critical unit tests pass.
-- [ ] All primary component interactions pass.
-- [ ] All critical integration workflows pass.
+- [x] All critical unit tests pass.
+- [x] All primary component interactions covered by the current suite pass.
+- [x] All critical integration workflows covered by the current suite pass.
 - [ ] All MVP end-to-end workflows pass.
-- [ ] No unresolved critical or high-severity defects remain.
-- [ ] Password generation uses the approved cryptographic implementation.
-- [ ] No insecure random-number fallback exists.
-- [ ] Generated passwords are not persisted or transmitted.
-- [ ] Storage and clipboard failure scenarios are handled correctly.
+- [x] No unresolved critical or high-severity defects have been identified in the current review.
+- [x] Password generation uses the approved cryptographic implementation.
+- [x] No insecure random-number fallback exists.
+- [x] Generated passwords are not persisted or transmitted by the application.
+- [x] Storage and clipboard failure scenarios covered by automated tests are handled correctly.
 - [ ] Offline functionality has been verified.
 - [ ] PWA update behavior has been verified.
 - [ ] Responsive behavior has been verified.
 - [ ] Accessibility checks have been completed.
-- [ ] Production build and static export succeed.
+- [x] Production build and static export succeed.
 - [ ] Security and privacy verification is complete.
 - [ ] The deployed application passes its final smoke test.
 

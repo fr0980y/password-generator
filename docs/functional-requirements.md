@@ -1,9 +1,10 @@
 # Password Generator
 ## Functional Requirements Document
 
-**Version:** 1.0  
+**Version:** 1.1
 **Status:** Approved Requirements Baseline  
 **Project:** Password Generator
+**Last Updated:** December 1, 2026
 
 ---
 
@@ -13,9 +14,11 @@ This document defines the functional behavior of the Password Generator applicat
 
 The application is a lightweight, privacy-focused, offline-capable Progressive Web Application (PWA). It generates cryptographically secure passwords entirely on the user's device.
 
-**Product principle:**
+**Application privacy principle:**
 
-> Your passwords are yours. They never leave your device.
+> Passwords are generated locally; the application does not transmit or persist
+> them. Clipboard contents and device security remain outside the application's
+> control.
 
 ## 2. Application Initialization
 
@@ -151,8 +154,8 @@ The application shall avoid introducing predictable patterns or distribution bia
 The application shall follow a consistent generation process.
 
 **Acceptance criteria:**
-1. Assemble the enabled character sets, applying ambiguous-character exclusions.
-2. Validate the active configuration.
+1. Validate the active configuration.
+2. Assemble the enabled character sets, applying ambiguous-character exclusions.
 3. If category enforcement is enabled, select one random character from each enabled category.
 4. Fill the remaining positions using the combined enabled character pool.
 5. Cryptographically shuffle the resulting characters.
@@ -237,8 +240,8 @@ The application shall validate password length against the number of selected ca
 
 **Acceptance criteria:**
 - The configured length must be greater than or equal to the number of enabled categories.
-- Invalid configurations cannot be used to generate a password.
-- The user receives a concise explanation of the validation failure.
+- The validation rule is retained as a defensive constraint. With the current minimum length of 8 and at most four categories, every in-range length already satisfies it.
+- Lengths below 8 remain invalid under FR-011; no separate category-count error is reachable through the current user interface.
 
 ### FR-028 — Immediate Configuration Validation
 The application shall validate configuration changes as they occur.
@@ -504,13 +507,12 @@ The application shall prevent invalid password lengths.
 - Invalid values are rejected or prevented by the input control.
 - The active configuration remains valid.
 
-### FR-072 — Insufficient Length for Category Enforcement
+### FR-072 — Defensive Length Check for Category Enforcement
 The application shall prevent generation when the configured length cannot accommodate every selected category.
 
 **Acceptance criteria:**
-- The application identifies the invalid configuration before generation.
-- Generate is disabled.
-- The user receives a concise explanation.
+- The defensive category-count check remains in the generator validation.
+- This condition is unreachable for a committed configuration under the current 8–128 range and four-category limit; lengths below 8 are rejected by FR-011.
 
 ### FR-073 — Web Crypto Unavailable
 The application shall disable password generation when the required cryptographic API is unavailable.

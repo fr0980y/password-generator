@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Main Password Generator page and Phase 8 application integration.
+ * Main Password Generator page and application composition.
  *
  * This module is the Next.js client boundary for the interactive password and
  * configuration presentation. It composes existing presentation components

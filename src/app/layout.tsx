@@ -40,6 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        {/* The static export cannot resolve local preferences during rendering.
+            The build hashes this pre-paint bootstrap instead of weakening CSP. */}
         <script
           dangerouslySetInnerHTML={{ __html: THEME_INITIALIZATION_SCRIPT }}
         />

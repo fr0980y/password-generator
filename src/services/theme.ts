@@ -1,4 +1,4 @@
-/** User-selected color-scheme preference. */
+/** User-selected color-scheme preference persisted with generator settings. */
 export type ThemePreference = "system" | "light" | "dark";
 
 /** Resolved color scheme applied to the document. */
@@ -7,12 +7,23 @@ export type ResolvedTheme = Exclude<ThemePreference, "system">;
 /** Theme used when no valid preference has been saved. */
 export const DEFAULT_THEME_PREFERENCE: ThemePreference = "system";
 
-/** Validates an untrusted persisted or DOM-provided theme value. */
+/**
+ * Checks whether an untrusted stored or DOM value is a supported preference.
+ *
+ * @param value - Value to validate.
+ * @returns Whether `value` is one of the supported theme preferences.
+ */
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === "system" || value === "light" || value === "dark";
 }
 
-/** Resolves a selected preference against the current system color scheme. */
+/**
+ * Resolves System against the current OS preference or returns an explicit theme.
+ *
+ * @param preference - Selected theme preference.
+ * @param systemPrefersDark - Current `prefers-color-scheme: dark` result.
+ * @returns The concrete theme to apply to the document.
+ */
 export function resolveTheme(
   preference: ThemePreference,
   systemPrefersDark: boolean,
@@ -25,8 +36,12 @@ export function resolveTheme(
 }
 
 /**
- * Runs in the document head before paint so a saved explicit preference is
- * applied before the statically rendered page becomes visible.
+ * Inline static-document bootstrap that applies the resolved theme before paint.
+ *
+ * It reads only the version-3 theme preference; absent, invalid, or inaccessible
+ * storage falls back to System. The static export cannot resolve localStorage
+ * on the server, so this script prevents a theme flash without a server-side
+ * preference or an inline-script CSP exception. The build hashes its contents.
  */
 export const THEME_INITIALIZATION_SCRIPT = `(() => {
   const root = document.documentElement;

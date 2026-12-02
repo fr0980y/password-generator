@@ -9,6 +9,13 @@ import type {
 
 /**
  * Validates a password configuration without relying on React or browser APIs.
+ *
+ * Checks the supported length, boolean option types, enabled-category
+ * requirement, and the minimum length needed when each category is required.
+ * The input is not modified.
+ *
+ * @param configuration - Candidate settings, including missing or null values.
+ * @returns A validity flag and user-readable validation errors.
  */
 export function validatePasswordConfiguration(
   configuration: PasswordConfiguration | null | undefined,
@@ -81,5 +88,5 @@ export function validatePasswordConfiguration(
   };
 }
 
-/** Alias for validatePasswordConfiguration. */
+/** Backwards-compatible short name for {@link validatePasswordConfiguration}. */
 export const validateConfiguration = validatePasswordConfiguration;

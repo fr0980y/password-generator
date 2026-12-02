@@ -7,3 +7,21 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project guidance
+
+- Read [README.md](README.md) and the relevant files in `docs/` before making
+  project-wide changes. The implementation is the source of truth; update
+  documentation when behavior changes.
+- Keep password generation in `src/features/password-generator/`, browser
+  integrations in `src/services/`, and application coordination in
+  `src/hooks/use-password-generator.ts`. Do not persist or log generated
+  passwords.
+- Preserve the static-export deployment and generated security headers.
+  `npm run build` writes the deployable site and `_headers` to `out/`.
+- Use the existing checks: `npm test`, `npm run lint`, `npx tsc --noEmit`,
+  `npm run build`, and `npm run test:e2e`. The E2E command rebuilds the static
+  export and runs Chromium tests against it.
+- Keep documentation-only work out of executable behavior. Avoid changing
+  security policy, persistence schema, or generation rules without an explicit
+  implementation request and corresponding review.

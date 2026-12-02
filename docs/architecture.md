@@ -1,8 +1,9 @@
 # Password Generator
 ## Architecture Document
 
-**Version:** 1.0  
-**Status:** Approved Architecture Baseline  
+**Version:** 1.1
+**Status:** Current MVP Architecture
+**Last Updated:** December 1, 2026
 **Project:** Password Generator
 
 ---
@@ -27,7 +28,8 @@ The architecture emphasizes:
 
 **Core architectural principle:**
 
-> Generated passwords remain entirely on the user's device. The application never transmits or persists them.
+> The application generates passwords locally and does not transmit or persist
+> them. Clipboard contents and device-level security remain outside its control.
 
 ## 2. Technology Stack
 
@@ -177,7 +179,10 @@ The PWA layer must support offline operation without introducing remote runtime 
 
 ## 5. Project Directory Structure
 
-The following directory structure will serve as the initial organizational baseline.
+The current source layout keeps feature logic, browser services, application
+coordination, and presentation components in separate areas. Test files are
+kept beside the source they exercise; production-export browser tests and build
+helpers are grouped under `tests/` and `scripts/`.
 
 ```text
 password-generator/
@@ -185,31 +190,38 @@ password-generator/
 ├── public/
 │   ├── icons/
 │   │   ├── icon-192.png
-│   │   └── icon-512.png
-│   │
-│   ├── manifest.json
-│   └── ...
+│   │   ├── icon-512.png
+│   │   └── apple-touch-icon.png
+│   └── manifest.webmanifest
 │
 ├── src/
-│   │
 │   ├── app/
 │   │   ├── layout.tsx
 │   │   ├── page.tsx
 │   │   ├── globals.css
-│   │   └── ...
+│   │   ├── error.tsx
+│   │   ├── not-found.tsx
+│   │   ├── service-worker-registration.tsx
+│   │   └── sw.ts
 │   │
 │   ├── components/
-│   │   ├── password/
+│   │   ├── common/about-privacy.tsx
 │   │   ├── configuration/
-│   │   ├── common/
-│   │   └── layout/
+│   │   │   ├── character-category-controls.tsx
+│   │   │   ├── password-configuration.tsx
+│   │   │   └── password-length-control.tsx
+│   │   ├── layout/application-layout.tsx
+│   │   └── password/
+│   │       ├── copy-button.tsx
+│   │       ├── generate-button.tsx
+│   │       └── password-display.tsx
 │   │
 │   ├── features/
 │   │   └── password-generator/
 │   │       ├── password-generator.ts
+│   │       ├── password-generator.constants.ts
 │   │       ├── password-generator.types.ts
-│   │       ├── password-generator.validation.ts
-│   │       └── password-generator.constants.ts
+│   │       └── password-generator.validation.ts
 │   │
 │   ├── services/
 │   │   ├── settings-storage.ts
@@ -221,15 +233,22 @@ password-generator/
 │   │
 │   └── types/
 │
-├── docs/
+├── scripts/
+│   ├── generate-security-headers.mjs
+│   └── serve-static-export.mjs
 │
+├── tests/e2e/
 ├── next.config.ts
+├── playwright.config.ts
+├── serwist.config.mjs
 ├── package.json
-├── tsconfig.json
+├── docs/
 └── ...
 ```
 
-This structure is intentionally modest. Additional directories or files may be introduced as implementation needs become clearer.
+The `src/types/` directory is currently empty and reserved for types genuinely
+shared across features or services. Do not add a type there when it belongs to
+a specific feature or service.
 
 ### 5.1 Application Directory
 
@@ -247,32 +266,15 @@ Contains Next.js application entry points.
 
 Contains reusable presentation components.
 
-**password/**
+**password/** contains `PasswordDisplay`, `GenerateButton`, and `CopyButton`.
 
-- PasswordGenerator
-- PasswordDisplay
-- GenerateButton
-- CopyButton
+**configuration/** contains `PasswordConfiguration`, `PasswordLengthControl`,
+and `CharacterCategoryControls`. The latter also renders the additional
+options and theme selector.
 
-**configuration/**
+**common/** contains the native `AboutPrivacy` disclosure.
 
-- PasswordConfiguration
-- PasswordLengthControl
-- CharacterCategoryControls
-- AmbiguousCharacterToggle
-- CategoryEnforcementToggle
-- ConfigurationValidation
-
-**common/**
-
-- ApplicationFeedback
-- AboutPrivacy
-- Other reusable interface elements as needed.
-
-**layout/**
-
-- ApplicationLayout
-- Other structural layout components as needed.
+**layout/** contains `ApplicationLayout`.
 
 Components should remain focused on presentation and user interaction rather than implementing application or browser-service logic.
 
@@ -385,26 +387,17 @@ The directory should not become a general dumping ground for types.
 The application will use a relatively shallow React component hierarchy.
 
 ```text
-App (page.tsx)
-│
-├── ApplicationLayout
-│
-└── PasswordGenerator
-    │
-    ├── PasswordDisplay
-    ├── GenerateButton
-    ├── CopyButton
-    │
+Home (src/app/page.tsx)
+└── ApplicationLayout
+    ├── Password display and Generate/Copy actions
     ├── PasswordConfiguration
     │   ├── PasswordLengthControl
-    │   ├── CharacterCategoryControls
-    │   ├── AmbiguousCharacterToggle
-    │   └── CategoryEnforcementToggle
-    │
-    ├── ConfigurationValidation
-    │
-    ├── ApplicationFeedback
-    │
+    │   └── CharacterCategoryControls
+    │       ├── Category checkboxes
+    │       ├── Ambiguous-character option
+    │       ├── Category-enforcement option
+    │       └── Theme selector
+    ├── Application feedback
     └── AboutPrivacy
 ```
 
@@ -413,14 +406,13 @@ App (page.tsx)
 | Component | Responsibility |
 |---|---|
 | ApplicationLayout | Provides the overall application structure |
-| PasswordGenerator | Coordinates the primary application interface |
+| Home (`page.tsx`) | Composes the primary application interface and hook state |
 | PasswordDisplay | Displays the currently generated password |
 | CopyButton | Initiates copying and displays copy feedback |
 | PasswordConfiguration | Groups the configuration controls |
 | Configuration controls | Allow users to modify individual settings |
 | GenerateButton | Initiates password generation |
-| ConfigurationValidation | Displays configuration validation feedback |
-| ApplicationFeedback | Displays operational errors and status messages |
+| Application feedback region | Displays validation, capability, and operational status |
 | AboutPrivacy | Displays privacy and application information |
 
 ### 6.2 State Management
@@ -469,12 +461,11 @@ It either returns a complete password or throws an appropriate error.
 The generation algorithm follows these steps:
 
 1. Validate the supplied configuration.
-2. Assemble enabled character sets.
-3. Apply ambiguous-character exclusions.
-4. Select one character from each enabled category when category enforcement is enabled.
-5. Fill remaining positions using the combined enabled character pool.
-6. Cryptographically shuffle all selected characters.
-7. Return the completed password.
+2. Assemble enabled character sets and apply ambiguous-character exclusions.
+3. Select one character from each enabled category when category enforcement is enabled.
+4. Fill remaining positions using the combined enabled character pool.
+5. Cryptographically shuffle all selected characters.
+6. Return the completed password.
 
 ### 7.4 Cryptographic Randomness
 
@@ -936,7 +927,8 @@ The following constraints apply across the architecture.
 
 ### 15.1 Password Handling
 
-- Passwords exist only in application memory while being displayed and used.
+- Within the application, the currently displayed password is held in memory.
+- An explicit copy action passes it to the operating-system-managed clipboard.
 - Passwords are never persisted by the application.
 - Passwords are never transmitted externally.
 - Passwords are never logged.
@@ -1060,18 +1052,15 @@ Future features should not be introduced until they have defined requirements an
 | Simulated DOM | jsdom |
 | Real-browser end-to-end testing | Playwright (Chromium production-export smoke test and core application workflows) |
 
-## 19. Implementation Considerations
+## 19. Current Implementation and Release Boundary
 
-The following details will be resolved during implementation rather than treated as fixed architectural decisions:
+The directory layout, settings key and schema, Serwist integration, update
+activation flow, component interfaces, and test commands described above are
+implemented in the repository. The exact dependency versions are maintained
+in `package.json` and `package-lock.json`.
 
-- Exact Next.js and Serwist versions.
-- Serwist configuration compatible with static export.
-- Service-worker registration and update lifecycle details.
-- Cache naming and versioning strategy.
-- Exact localStorage key and migration implementation.
-- Exact component props and hook return types.
-- Detailed CSS organization.
-- Test coverage targets.
-- Cloudflare Pages build and deployment settings.
-
-These decisions should remain consistent with the requirements and architectural principles established in this document.
+The remaining release work is hosted acceptance: confirm Cloudflare Pages
+build settings and deployed HTTPS/security-header behavior, then verify PWA,
+offline, and cross-browser behavior in the deployed environment. Local
+Chromium testing uses the production export but cannot establish deployed
+HSTS enforcement.

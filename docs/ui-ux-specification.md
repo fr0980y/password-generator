@@ -2,8 +2,8 @@
 
 **Project:** Password Generator  
 **Document Version:** 1.0  
-**Status:** Proposed  
-**Last Updated:** November 20, 2026
+**Status:** Current MVP interaction reference
+**Last Updated:** December 1, 2026
 
 ## 1. Purpose
 
@@ -422,7 +422,11 @@ When the configuration is invalid:
 Examples include:
 
 - No character categories selected.
-- Password length is insufficient for the selected categories when category enforcement is enabled.
+
+The category-count check is a defensive validation rule, but it cannot produce
+a separate user-facing error with the current 8-character minimum and four
+available categories. Values below the supported range are rejected by the
+password-length control before they become configuration.
 
 ---
 

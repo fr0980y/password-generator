@@ -2,8 +2,8 @@
 
 **Project:** Password Generator  
 **Document Version:** 1.0  
-**Status:** Proposed  
-**Last Updated:** November 20, 2026
+**Status:** Current MVP security and privacy baseline; deployed verification remains outstanding
+**Last Updated:** December 1, 2026
 
 ## 1. Purpose
 
@@ -27,9 +27,11 @@ This document complements the Functional Requirements, Architecture, Architectur
 
 ## 2. Security and Privacy Objectives
 
-The application is built around one central principle:
+The application follows this principle:
 
-**Your passwords are yours. They never leave your device.**
+**Passwords are generated locally; the application does not transmit or persist
+them. Clipboard contents and device security remain outside the application's
+control.**
 
 The following objectives support that principle.
 
@@ -677,60 +679,64 @@ The privacy disclosure should communicate these limitations without unnecessaril
 Security requirements must be verified through implementation review and testing.
 
 The following checklist should be completed before the initial production release.
+Checked items have implementation-review or local automated-test evidence;
+they do not imply that deployed hosting, offline behavior, or PWA update
+verification has been completed.
 
 ### Password Generation
 
-- [ ] Web Crypto is used for all security-sensitive randomness.
-- [ ] `Math.random()` is not used for generation or shuffling.
-- [ ] Rejection sampling is implemented correctly.
-- [ ] Secure shuffling is implemented correctly.
-- [ ] Invalid configurations are rejected.
-- [ ] Generation failures do not produce partial passwords.
-- [ ] No insecure fallback exists.
+- [x] Web Crypto is used for all security-sensitive randomness.
+- [x] `Math.random()` is not used for generation or shuffling.
+- [x] Rejection sampling is implemented correctly.
+- [x] Secure shuffling is implemented correctly.
+- [x] Invalid configurations are rejected.
+- [x] Generation failures do not produce partial passwords.
+- [x] No insecure fallback exists.
 
 ### Password Storage
 
-- [ ] Passwords are not written to localStorage.
-- [ ] Passwords are not written to sessionStorage.
-- [ ] Passwords are not written to IndexedDB.
-- [ ] Passwords are not written to Cache Storage.
-- [ ] Passwords are not written to cookies.
-- [ ] No password history exists.
-- [ ] Only approved generator configuration and theme preferences are persisted.
+- [x] Passwords are not written to localStorage.
+- [x] Passwords are not written to sessionStorage.
+- [x] Passwords are not written to IndexedDB.
+- [x] Passwords are not written to Cache Storage.
+- [x] Passwords are not written to cookies.
+- [x] No password history exists.
+- [x] Only approved generator configuration and theme preferences are persisted.
 
 ### Network Communication
 
-- [ ] Password generation requires no network request.
-- [ ] Configuration changes require no network request.
-- [ ] Clipboard operations do not transmit passwords.
-- [ ] No analytics or tracking requests occur.
-- [ ] No advertising requests occur.
-- [ ] No unnecessary external runtime requests occur.
+- [x] Password generation requires no network request.
+- [x] Configuration changes require no network request.
+- [x] Clipboard operations do not transmit passwords.
+- [x] No analytics or tracking requests occur.
+- [x] No advertising requests occur.
+- [x] No unnecessary external runtime requests occur.
 
 ### Browser APIs
 
-- [ ] Clipboard access requires explicit user interaction.
-- [ ] Clipboard contents are never read by the application.
-- [ ] Storage failures are handled safely.
-- [ ] Web Crypto failures are handled safely.
-- [ ] Browser-only APIs execute in appropriate client contexts.
+- [x] Clipboard access requires explicit user interaction.
+- [x] Clipboard contents are never read by the application.
+- [x] Storage failures are handled safely.
+- [x] Web Crypto failures are handled safely.
+- [x] Browser-only APIs execute in appropriate client contexts.
 
 ### PWA and Hosting
 
 - [ ] HTTPS is enabled.
-- [ ] Service worker caching is reviewed.
-- [ ] Sensitive information is not cached.
+- [x] Service worker caching is reviewed.
+- [x] Sensitive information is not cached.
 - [ ] Update behavior is verified.
-- [ ] Content Security Policy is configured and tested.
+- [x] Content Security Policy is configured and tested against the production
+      static export in local Chromium.
 - [ ] Deployment security headers are reviewed.
 
 ### Dependencies and Diagnostics
 
-- [ ] Production dependencies have been reviewed.
+- [x] Production dependencies have been reviewed.
 - [ ] Known vulnerabilities have been addressed or evaluated.
-- [ ] No unnecessary external monitoring is present.
-- [ ] Generated passwords are absent from logs.
-- [ ] Error messages do not expose passwords.
+- [x] No unnecessary external monitoring is present.
+- [x] Generated passwords are absent from logs.
+- [x] Error messages do not expose passwords.
 
 ---
 
@@ -766,20 +772,20 @@ These limitations are intentional and consistent with the scope of the MVP.
 
 The application is considered compliant with this specification when:
 
-- [ ] Password generation occurs entirely within the browser.
-- [ ] Cryptographically secure randomness is used.
-- [ ] Modulo bias is avoided through rejection sampling.
-- [ ] Passwords are never transmitted.
-- [ ] Passwords are never persisted by the application.
-- [ ] Only approved generator configuration and theme preferences are stored.
-- [ ] Clipboard operations occur only after explicit user action.
-- [ ] Browser API failures are handled safely.
-- [ ] No analytics, tracking, or advertising is present.
-- [ ] Third-party dependencies have been reviewed.
-- [ ] Service worker caching does not expose passwords.
+- [x] Password generation occurs entirely within the browser.
+- [x] Cryptographically secure randomness is used.
+- [x] Modulo bias is avoided through rejection sampling.
+- [x] Passwords are never transmitted by the application.
+- [x] Passwords are never persisted by the application.
+- [x] Only approved generator configuration and theme preferences are stored.
+- [x] Clipboard operations occur only after explicit user action.
+- [x] Browser API failures are handled safely.
+- [x] No analytics, tracking, or advertising is present.
+- [x] Third-party dependencies have been reviewed.
+- [x] Service worker caching does not expose passwords.
 - [ ] Content Security Policy and deployment security headers have been reviewed.
-- [ ] Passwords are excluded from logs and diagnostics.
-- [ ] Privacy disclosures accurately describe application behavior and limitations.
+- [x] Passwords are excluded from logs and diagnostics.
+- [x] Privacy disclosures accurately describe application behavior and limitations.
 - [ ] All critical security verification tasks have been completed.
 
 ---

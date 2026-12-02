@@ -3,7 +3,7 @@
 **Project:** Password Generator  
 **Document Version:** 1.0  
 **Status:** Approved  
-**Last Updated:** November 19, 2026
+**Last Updated:** December 1, 2026
 
 ## Purpose
 
@@ -135,14 +135,15 @@ generatePassword(config: PasswordConfiguration): string
 
 The module will:
 
-- Accept a validated configuration.
+- Accept a configuration and validate it independently of the UI.
 - Perform secure random character selection.
 - Enforce selected character-category requirements.
 - Shuffle the resulting password.
 - Return a complete password or throw an appropriate error.
 - Avoid dependencies on React, browser UI components, storage, and clipboard functionality.
 
-The generator will independently validate its input rather than relying exclusively on validation performed by the UI.
+The generator validates its input rather than relying on validation performed
+by the UI.
 
 ### Alternatives Considered
 
@@ -267,7 +268,11 @@ Encapsulate browser APIs behind dedicated service modules where appropriate.
 Initial services include:
 
 - `settings-storage.ts`
+- `theme.ts`
 - `clipboard.ts`
+
+The theme service also supplies the pre-paint bootstrap used by the static
+layout; the post-build header generator authorizes its exact script hash.
 
 The password-generation module will access Web Crypto as part of its own implementation because secure randomness is intrinsic to its responsibility.
 
@@ -459,7 +464,8 @@ Use GitHub integration to trigger builds and deployments when changes are pushed
 
 Privacy is a central product principle:
 
-**Your passwords are yours. They never leave your device.**
+**The application generates passwords locally and does not transmit or persist
+them. Clipboard contents and device-level security remain outside its control.**
 
 A backend, third-party password-generation service, account system, analytics provider, or cloud storage integration would introduce unnecessary complexity and potentially weaken the application's privacy guarantees.
 

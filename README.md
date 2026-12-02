@@ -4,12 +4,15 @@ A lightweight, privacy-focused password generator built as an installable Progre
 
 Password Generator provides a simple, convenient way to generate cryptographically secure passwords without relying on third-party password-generation websites, advertising, or remote services.
 
-**Your passwords are yours. They never leave your device.**
+The application generates passwords locally and does not transmit or persist
+them. Clipboard contents and the security of the browser and device remain
+outside the application's control.
 
 ## Features
 
 ### Password Generation
 - Cryptographically secure random password generation using the browser's Web Crypto API.
+- Unbiased random selection and cryptographic shuffling; generation fails rather than falling back to an insecure random source.
 - Configurable password length from 8 to 128 characters.
 - Selectable character categories:
   - Uppercase letters (A–Z)
@@ -21,17 +24,17 @@ Password Generator provides a simple, convenient way to generate cryptographical
 
 ### Convenience
 - One-click password generation.
-- One-click copying to the clipboard.
+- Explicit, user-initiated clipboard copying with temporary success feedback.
 - Responsive interface designed for desktop and mobile devices.
 - Automatically restores the most recently used generation settings.
-- System, Light, and Dark color themes, with System following the browser's color-scheme preference.
+- System, Light, and Dark color themes. System follows operating-system color-scheme changes while the application is open; explicit choices override it.
 
 ### Privacy & Security
 - Password generation happens entirely on the user's device.
 - Generated passwords are never transmitted to a server.
 - Generated passwords are never persisted by the application.
-- Generation preferences are stored locally using browser local storage.
-- The selected theme is stored with those preferences; new installations follow the system theme by default.
+- Only generation preferences and the selected theme are stored in browser localStorage. The version-3 settings format preserves valid version-2 generation preferences; version 1 is unsupported.
+- New installations use System theme by default. A small inline bootstrap applies the saved or system-resolved theme before the page is painted.
 - No user accounts or authentication.
 - No advertising, analytics, or tracking.
 - Designed to operate entirely offline after initial installation or caching.
@@ -46,7 +49,9 @@ The application is built using modern web technologies:
 - **Web Crypto API** – Cryptographically secure random-number generation.
 - **Clipboard API** – Password copying.
 - **localStorage** – Local persistence of generation preferences.
+- **Serwist** – Service-worker generation and offline precaching.
 - **Progressive Web App (PWA)** – Installation and offline functionality.
+- **Node.js test runner, React Testing Library, and Playwright** – Unit, component, and production-export browser tests.
 
 No backend, database, or external password-generation service is required.
 
@@ -65,13 +70,22 @@ The application follows several important principles:
 
 The application does not manage clipboard contents or control how the operating system makes copied text available to other applications.
 
-The theme selector is in the application header. System follows
-`prefers-color-scheme` and updates when the operating-system preference changes;
-Light and Dark remain explicit overrides. A small inline bootstrap in the
-static HTML applies saved preferences before paint. The existing build hashes
-that script for the Content Security Policy; no inline-script exception is
-added. Theme colors use the shared design tokens and respect reduced-motion
+The theme selector is in Password Configuration under Additional Options.
+Clipboard access occurs only after an explicit user action; the application
+cannot control clipboard history, synchronization, retention, or access by
+other programs. Theme colors use shared design tokens and respect reduced-motion
 preferences.
+
+## Project documentation
+
+- [Product requirements](docs/product-requirements.md)
+- [Functional requirements](docs/functional-requirements.md)
+- [Architecture](docs/architecture.md)
+- [Architecture decisions](docs/architecture-decisions.md)
+- [Security and privacy](docs/security-privacy-specification.md)
+- [UI/UX specification](docs/ui-ux-specification.md)
+- [Test plan](docs/test-plan.md)
+- [Implementation and release plan](docs/implementation-plan.md)
 
 ## Getting Started
 
@@ -113,9 +127,30 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 The development server is for implementation and debugging. It does not reproduce the production static export or the generated Cloudflare Pages security headers.
 
+### Tests and Checks
+
+```bash
+npm test
+npm run lint
+npx tsc --noEmit
+```
+
+End-to-end tests run against the production static export and require Playwright's
+Chromium browser:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm run test:e2e` rebuilds the export before running the browser tests.
+`npm run test:e2e:quick` uses the existing `out/` directory; run
+`npm run build` first if it may be stale.
+
 ### Production Static Export
 
-Create the production static export and generated Cloudflare Pages headers:
+Create the production static export, service worker, and generated Cloudflare
+Pages security headers:
 
 ```bash
 npm run build
@@ -135,7 +170,11 @@ The preview command reuses the static server used by the Playwright production-e
 
 ### Production Deployment
 
-Deploy the contents and build process output to Cloudflare Pages. Cloudflare Pages is the production static host; no application server or backend is required.
+Configure Cloudflare Pages to build with `npm run build` and publish `out/`.
+The generated `_headers` file is included in that directory. Cloudflare Pages
+serves the application as static assets; no application server or backend is
+required. Verify the deployed HTTPS headers and PWA behavior in a Pages preview
+before release; local HTTP tests cannot establish browser HSTS enforcement.
 
 ## Project Status
 

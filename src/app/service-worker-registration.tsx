@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 
 /**
- * Activates a waiting service worker if it is the only client and reloads the page.
- * @param waitingWorker {ServiceWorker} The waiting service worker to be activated.
- * @returns void
+ * Requests activation of a waiting worker and reloads only this page if approved.
+ *
+ * The worker checks that this is the sole in-scope window client before
+ * activating, so other open tabs are not taken over or reloaded.
+ *
+ * @param waitingWorker - Waiting service worker to request activation from.
  */
 function activateWaitingWorkerOnLaunch(waitingWorker: ServiceWorker) {
   let activationApproved = false;
@@ -53,8 +56,13 @@ function activateWaitingWorkerOnLaunch(waitingWorker: ServiceWorker) {
 }
 
 /**
- * Registers the service worker and checks for updates on page load.
- * @returns null
+ * Registers the production service worker and checks for an available update.
+ *
+ * Registration failures are reported without blocking the static application.
+ * A waiting update is activated only through the worker's sole-client
+ * handshake; in development this component does not register a worker.
+ *
+ * @returns `null`; the component exists only to run its client-side effect.
  */
 export function ServiceWorkerRegistration() {
   useEffect(() => {

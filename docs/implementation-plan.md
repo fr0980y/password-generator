@@ -1,9 +1,9 @@
 # Implementation Plan
 
-**Project:** Password Generator  
-**Document Version:** 1.0  
-**Status:** Proposed  
-**Last Updated:** November 23, 2026
+**Project:** Password Generator
+**Document Version:** 1.0
+**Status:** Active release plan; deployed acceptance remains
+**Last Updated:** December 1, 2026
 
 ## 1. Purpose
 
@@ -39,15 +39,15 @@ Development will proceed through the following phases.
 
 | Phase | Description | Status |
 |---|---|---|
-| 1 | Project Foundation | Completed |
-| 2 | PWA Foundation | Completed |
+| 1 | Project Foundation | Foundation complete; hosting integration, starter cleanup, and formatting baseline remain |
+| 2 | PWA Foundation | Implemented; offline and installation acceptance remain |
 | 3 | Core Types and Configuration Validation | Completed |
-| 4 | Password Generation Engine | Completed |
+| 4 | Password Generation Engine | Implemented; exhaustive category-combination tests remain |
 | 5 | Settings Persistence | Completed |
-| 6 | Clipboard Service | Completed |
-| 7 | User Interface | Completed |
+| 6 | Clipboard Service | Implemented; secure-context verification remains |
+| 7 | User Interface | Implemented; manual accessibility acceptance remains |
 | 8 | Application Integration and Error Handling | Completed |
-| 9 | Testing and Security Verification | Completed through 9.3.5.4 for automated/static infrastructure verification; remaining acceptance items move to Phase 10 |
+| 9 | Testing and Security Verification | Local automated/static verification complete; browser, device, PWA, accessibility, and deployed acceptance remain |
 | 10 | Deployment and Release | Remaining |
 | 11 | Password Actions and Extended Lengths | Completed |
 
@@ -61,22 +61,23 @@ The phases are ordered by dependency, although some independent tasks may be dev
 
 Verify the existing project configuration and establish a clean, maintainable development foundation.
 
-The project already exists in GitHub and is connected to Cloudflare Pages. This phase builds on that setup rather than recreating it.
+The project already exists in GitHub. Verify the Cloudflare Pages integration
+and settings rather than assuming the earlier hosting setup remains active.
 
 ### Tasks
 
-- [ ] Review the existing project structure.
-- [ ] Review `package.json` and installed dependencies.
-- [ ] Review Next.js configuration.
-- [ ] Verify TypeScript configuration.
-- [ ] Verify ESLint configuration.
-- [ ] Verify the existing GitHub repository and Cloudflare Pages integration.
-- [ ] Configure Next.js static export.
-- [ ] Verify that the application builds successfully.
-- [ ] Establish the agreed source directory and project organization.
-- [ ] Create the initial documentation and feature directories.
-- [ ] Remove unused starter content and unnecessary dependencies.
-- [ ] Establish baseline formatting and linting conventions.
+- [x] Review the existing project structure.
+- [x] Review `package.json` and installed dependencies.
+- [x] Review Next.js configuration.
+- [x] Verify TypeScript configuration.
+- [x] Verify ESLint configuration.
+- [ ] Verify the existing GitHub repository and Cloudflare Pages integration; hosted settings remain unverified.
+- [x] Configure Next.js static export.
+- [x] Verify that the application builds successfully.
+- [x] Establish the agreed source directory and project organization.
+- [x] Create the initial documentation and feature directories.
+- [ ] Remove unused starter content and unnecessary dependencies (unused Next.js starter SVGs remain under `public/`).
+- [ ] Establish baseline formatting and linting conventions (a formal formatting standard has not been established).
 
 ### Deliverables
 
@@ -88,7 +89,9 @@ The project already exists in GitHub and is connected to Cloudflare Pages. This 
 
 ### Completion Criteria
 
-The project builds successfully, produces static output, and remains deployable through the existing Cloudflare Pages configuration.
+The project builds successfully and produces static output. Cloudflare Pages
+integration, unused starter-content cleanup, and a formal formatting baseline
+remain to be verified or completed.
 
 ---
 
@@ -100,17 +103,17 @@ Establish the Progressive Web App infrastructure and verify compatibility with t
 
 ### Tasks
 
-- [ ] Verify compatibility between the selected Next.js version, static export, and Serwist.
-- [ ] Install and configure Serwist.
-- [ ] Configure service worker generation and registration.
-- [ ] Create the web app manifest.
-- [ ] Create application icons in the required sizes.
-- [ ] Configure application name, description, theme color, and display behavior.
-- [ ] Configure precaching for the application shell and required static resources.
-- [ ] Establish appropriate caching behavior for application assets.
-- [ ] Implement the agreed non-interruptive update strategy.
+- [x] Verify compatibility between the selected Next.js version, static export, and Serwist.
+- [x] Install and configure Serwist.
+- [x] Configure service worker generation and registration.
+- [x] Create the web app manifest.
+- [x] Create application icons in the required sizes.
+- [x] Configure application name, description, theme color, and display behavior.
+- [x] Configure precaching for the application shell and required static resources.
+- [x] Establish appropriate caching behavior for application assets.
+- [x] Implement the agreed non-interruptive update strategy.
 - [ ] Verify that cached application resources support offline startup.
-- [ ] Verify that no unnecessary external runtime dependencies are introduced.
+- [x] Verify that no unnecessary external runtime dependencies are introduced.
 
 ### Deliverables
 
@@ -118,11 +121,13 @@ Establish the Progressive Web App infrastructure and verify compatibility with t
 - Web app manifest.
 - Application icons.
 - Generated service worker.
-- Initial offline-capable application shell.
+- Initial offline-capable application shell implementation (runtime behavior not yet verified).
 
 ### Completion Criteria
 
-The application can be installed where supported, loads successfully after required resources have been cached, and can operate offline without requiring an application server.
+The static-export PWA infrastructure, manifest, icons, and precaching are
+implemented and build successfully. Installation, offline startup, and offline
+operation have not yet been verified and remain release acceptance work.
 
 ---
 
@@ -134,16 +139,16 @@ Implement the shared data structures, default configuration, character definitio
 
 ### Tasks
 
-- [ ] Define the `PasswordConfiguration` interface.
-- [ ] Define the default configuration.
-- [ ] Define the allowed password length range.
-- [ ] Define the four character categories.
-- [ ] Define ambiguous-character exclusion rules.
-- [ ] Implement centralized configuration validation.
-- [ ] Implement validation for at least one enabled character category.
-- [ ] Implement validation for minimum password length when category enforcement is enabled.
-- [ ] Define a consistent validation result structure.
-- [ ] Create unit tests covering valid and invalid configurations.
+- [x] Define the `PasswordConfiguration` interface.
+- [x] Define the default configuration.
+- [x] Define the allowed password length range.
+- [x] Define the four character categories.
+- [x] Define ambiguous-character exclusion rules.
+- [x] Implement centralized configuration validation.
+- [x] Implement validation for at least one enabled character category.
+- [x] Implement validation for minimum password length when category enforcement is enabled.
+- [x] Define a consistent validation result structure.
+- [x] Create unit tests covering valid and invalid configurations.
 
 ### Deliverables
 
@@ -168,17 +173,18 @@ This is the most security-sensitive functional component of the application.
 
 ### Tasks
 
-- [ ] Implement secure random number generation using Web Crypto.
-- [ ] Implement rejection sampling to eliminate modulo bias.
-- [ ] Implement character-pool construction based on configuration.
-- [ ] Implement ambiguous-character exclusion.
-- [ ] Implement required-category character selection.
-- [ ] Implement secure shuffling of the completed password.
-- [ ] Ensure the generator independently validates its input.
-- [ ] Implement explicit failure handling when Web Crypto is unavailable.
-- [ ] Ensure failures never produce partial or invalid passwords.
-- [ ] Verify that no insecure random-number fallback exists.
-- [ ] Implement comprehensive unit tests.
+- [x] Implement secure random number generation using Web Crypto.
+- [x] Implement rejection sampling to eliminate modulo bias.
+- [x] Implement character-pool construction based on configuration.
+- [x] Implement ambiguous-character exclusion.
+- [x] Implement required-category character selection.
+- [x] Implement secure shuffling of the completed password.
+- [x] Ensure the generator independently validates its input.
+- [x] Implement explicit failure handling when Web Crypto is unavailable.
+- [x] Ensure failures never produce partial or invalid passwords.
+- [x] Verify that no insecure random-number fallback exists.
+- [x] Implement generator unit tests for core constraints, failure cases, bounds, rejection sampling, and shuffling.
+- [ ] Exercise every enabled-category combination in generator tests.
 
 ### Testing Considerations
 
@@ -201,7 +207,7 @@ Statistical testing may be used as an additional diagnostic, but must not be tre
 ### Deliverables
 
 - `password-generator.ts`
-- Comprehensive generator unit tests.
+- Generator unit tests.
 
 ### Completion Criteria
 
@@ -217,17 +223,17 @@ Implement reliable persistence of user preferences without ever storing generate
 
 ### Tasks
 
-- [ ] Implement the settings storage service.
-- [ ] Define the versioned localStorage data structure.
-- [ ] Implement `loadSettings()`.
-- [ ] Implement `saveSettings()`.
-- [ ] Implement `resetSettings()`.
-- [ ] Validate persisted values before using them.
-- [ ] Handle missing, corrupt, and incompatible stored settings.
-- [ ] Implement graceful fallback when localStorage is unavailable.
-- [ ] Ensure the application can continue operating with in-memory settings.
-- [ ] Implement the agreed persistent storage warning.
-- [ ] Verify that only configuration data is persisted.
+- [x] Implement the settings storage service.
+- [x] Define the versioned localStorage data structure.
+- [x] Implement `loadSettings()`.
+- [x] Implement `saveSettings()`.
+- [x] Implement `resetSettings()`.
+- [x] Validate persisted values before using them.
+- [x] Handle missing, corrupt, and incompatible stored settings.
+- [x] Implement graceful fallback when localStorage is unavailable.
+- [x] Ensure the application can continue operating with in-memory settings.
+- [x] Implement the agreed persistent storage warning.
+- [x] Verify that only approved generator and theme preferences are persisted.
 
 ### Deliverables
 
@@ -250,12 +256,12 @@ Implement the application's clipboard functionality using the browser Clipboard 
 
 ### Tasks
 
-- [ ] Implement `copyToClipboard(text: string): Promise<void>`.
-- [ ] Verify secure-context requirements.
-- [ ] Handle successful clipboard writes.
-- [ ] Handle denied permissions and unavailable clipboard functionality.
-- [ ] Ensure the service does not store, log, or otherwise retain copied passwords.
-- [ ] Implement service-level tests using mocked browser APIs.
+- [x] Implement `copyToClipboard(text: string): Promise<void>`.
+- [ ] Verify secure-context requirements in a deployed HTTPS browser context.
+- [x] Handle successful clipboard writes.
+- [x] Handle denied permissions and unavailable clipboard functionality.
+- [x] Ensure the service does not store, log, or otherwise retain copied passwords.
+- [x] Implement service-level tests using mocked browser APIs.
 
 ### Deliverables
 
@@ -280,54 +286,58 @@ The interface should be simple, approachable, and focused on generating and copy
 
 #### Application Layout
 
-- [ ] Implement the main application layout.
-- [ ] Establish global styles and design tokens.
-- [ ] Implement responsive layouts for desktop and mobile.
-- [ ] Establish consistent spacing, typography, and control styling.
+- [x] Implement the main application layout.
+- [x] Establish global styles and design tokens.
+- [x] Implement responsive layouts for desktop and mobile.
+- [x] Establish consistent spacing, typography, and control styling.
 
 #### Password Display
 
-- [ ] Implement the password display component.
-- [ ] Display generated passwords as plain text.
-- [ ] Use a monospaced font.
-- [ ] Ensure passwords can be selected manually.
-- [ ] Implement the Copy button.
-- [ ] Provide clear copy-success and copy-failure feedback.
+- [x] Implement the password display component.
+- [x] Display generated passwords as plain text.
+- [x] Use a monospaced font.
+- [x] Ensure passwords can be selected manually.
+- [x] Implement the Copy button.
+- [x] Provide clear copy-success and copy-failure feedback.
 
 #### Configuration Controls
 
-- [ ] Implement the password length control.
-- [ ] Implement uppercase, lowercase, number, and symbol toggles.
-- [ ] Implement ambiguous-character exclusion.
-- [ ] Implement required-category enforcement.
-- [ ] Display configuration validation feedback.
-- [ ] Implement Restore Defaults.
+- [x] Implement the password length control.
+- [x] Implement uppercase, lowercase, number, and symbol toggles.
+- [x] Implement ambiguous-character exclusion.
+- [x] Implement required-category enforcement.
+- [x] Display configuration validation feedback.
+- [x] Implement Restore Defaults.
 
 #### Generation Controls
 
-- [ ] Implement the Generate button.
-- [ ] Ensure changing settings does not automatically regenerate the password.
-- [ ] Ensure generation occurs only through the explicit Generate action or initial application initialization.
+- [x] Implement the Generate button.
+- [x] Ensure changing settings does not automatically regenerate the password.
+- [x] Ensure generation occurs only through the explicit Generate action or initial application initialization.
 
 #### Application Information
 
-- [ ] Implement the About/Privacy section.
-- [ ] Explain local password generation.
-- [ ] Explain the use of Web Crypto.
-- [ ] Explain local preference persistence.
-- [ ] Explain offline support.
-- [ ] Explain that passwords are not transmitted or stored by the application.
-- [ ] Explain the distinction between application storage and the operating system clipboard.
-- [ ] Display the application version.
+- [x] Implement the About/Privacy section.
+- [x] Explain local password generation.
+- [x] Explain the use of Web Crypto.
+- [x] Explain local preference persistence.
+- [x] Explain offline support.
+- [x] Explain that passwords are not transmitted or stored by the application.
+- [x] Explain the distinction between application storage and the operating system clipboard.
+- [x] Display the application version.
 
 #### Accessibility
 
-- [ ] Provide accessible labels for all controls.
+- [x] Provide accessible labels for all controls.
 - [ ] Verify keyboard navigation.
 - [ ] Verify screen-reader compatibility.
-- [ ] Provide visible focus indicators.
+- [x] Provide visible focus indicators.
 - [ ] Verify appropriate contrast.
-- [ ] Ensure feedback is communicated accessibly.
+- [x] Ensure feedback is communicated accessibly.
+
+Accessible labels, focus indicators, native controls, and live feedback are
+implemented. Manual keyboard-navigation, screen-reader, and contrast
+acceptance testing remains outstanding.
 
 ### Deliverables
 
@@ -339,7 +349,9 @@ The interface should be simple, approachable, and focused on generating and copy
 
 ### Completion Criteria
 
-The interface supports all approved user workflows, remains usable across supported screen sizes, and meets the accessibility requirements established in the Functional Requirements document.
+The interface implementation supports the approved workflows and responsive
+layouts. Manual keyboard, screen-reader, contrast, cross-browser, and
+real-device acceptance remains outstanding.
 
 ---
 
@@ -351,23 +363,23 @@ Connect all application layers and implement the complete initialization, intera
 
 ### Tasks
 
-- [ ] Implement `use-password-generator.ts`.
-- [ ] Coordinate configuration state.
-- [ ] Coordinate generated password state.
-- [ ] Implement first-launch initialization using default settings.
-- [ ] Implement subsequent initialization using persisted settings.
-- [ ] Generate a fresh password on every application initialization.
-- [ ] Ensure previously generated passwords are never restored.
-- [ ] Implement automatic persistence of configuration changes.
-- [ ] Implement Restore Defaults behavior without changing the currently displayed password.
-- [ ] Implement Copy behavior using the currently displayed password.
-- [ ] Ensure generation failures preserve the previous password.
-- [ ] Implement Web Crypto unavailable behavior.
-- [ ] Implement localStorage unavailable behavior.
-- [ ] Implement clipboard failure behavior and manual-copy fallback.
-- [ ] Implement the React Error Boundary.
-- [ ] Verify that unexpected rendering failures display an appropriate recovery interface.
-- [ ] Ensure sensitive password data never appears in logs, diagnostics, or error messages.
+- [x] Implement `use-password-generator.ts`.
+- [x] Coordinate configuration state.
+- [x] Coordinate generated password state.
+- [x] Implement first-launch initialization using default settings.
+- [x] Implement subsequent initialization using persisted settings.
+- [x] Generate a fresh password on every application initialization.
+- [x] Ensure previously generated passwords are never restored.
+- [x] Implement automatic persistence of configuration changes.
+- [x] Implement Restore Defaults behavior without changing the currently displayed password.
+- [x] Implement Copy behavior using the currently displayed password.
+- [x] Ensure generation failures preserve the previous password.
+- [x] Implement Web Crypto unavailable behavior.
+- [x] Implement localStorage unavailable behavior.
+- [x] Implement clipboard failure behavior and manual-copy fallback.
+- [x] Implement the React Error Boundary.
+- [x] Verify that unexpected rendering failures display an appropriate recovery interface.
+- [x] Ensure sensitive password data never appears in logs, diagnostics, or error messages.
 
 ### Deliverables
 
@@ -387,7 +399,7 @@ All application functionality works together according to the Functional Require
 
 Verify that the completed application satisfies its functional, architectural, security, privacy, and usability requirements.
 
-**Status:** Completed through the automated and static-infrastructure work covered by **Phase 9.3.5.4**. The implemented Node.js and Playwright suites verify core workflows and production-static security headers, while deployed HTTPS/HSTS, cross-browser PWA behavior, real-device layout, offline operation, clipboard permission failures, and service-worker updates remain manual acceptance work in Phase 10.
+**Status:** Local automated and static-infrastructure verification is complete through **Phase 9.3.5.4**. The Node.js and Playwright suites pass for covered workflows and production-static security headers. Dependency-vulnerability review, cross-browser and real-device compatibility, keyboard/screen-reader acceptance, offline operation, PWA installation and updates, clipboard permission failures, and deployed HTTPS/HSTS and security/privacy verification remain outstanding.
 
 ### Tasks
 
@@ -405,7 +417,7 @@ Verify that the completed application satisfies its functional, architectural, s
 - [x] Test generation and clipboard workflows.
 - [x] Test validation and error handling.
 - [x] Test Restore Defaults behavior.
-- [ ] Test responsive layouts.
+- [x] Test responsive layouts in Chromium at narrow, intermediate, and desktop widths.
 - [ ] Test offline startup and operation.
 - [ ] Test PWA installation where supported.
 - [ ] Test service worker update behavior.
@@ -422,6 +434,7 @@ Verify that the completed application satisfies its functional, architectural, s
 - [x] Verify that no analytics or tracking code is present.
 - [x] Verify that no unnecessary external runtime requests occur.
 - [x] Review third-party dependencies.
+- [ ] Review and evaluate known dependency vulnerabilities.
 - [x] Configure and verify an appropriate Content Security Policy.
 - [x] Verify that clipboard functionality requires explicit user action.
 - [x] Review the application against the Security & Privacy Specification.
@@ -442,11 +455,15 @@ Also verify relevant mobile browser and PWA behavior where practical.
 - [x] Automated test suite.
 - [x] Automated security and privacy verification results.
 - [ ] Browser compatibility and real-device results.
-- [ ] Documented defects and resolutions.
+- [x] Documented review findings and resolved documentation discrepancies; no implementation defect was identified.
 
 ### Completion Criteria
 
-Core automated critical functionality passes testing, identified security and privacy requirements are verified by the implemented suites, and no unresolved critical implementation defects remain. Remaining browser, device, PWA, and deployed-environment verification is Phase 10 manual acceptance testing.
+Core automated critical functionality passes testing. Local security and
+privacy checks are verified by the implemented suites, and no unresolved
+critical implementation defects were identified in this review. Dependency
+vulnerability, cross-browser, device, accessibility, PWA, and deployed
+environment verification remains outstanding.
 
 #### Phase 9.3.5.4 completion note
 
@@ -464,17 +481,17 @@ Prepare and deploy the production application through the existing GitHub and Cl
 
 ### Tasks
 
-- [ ] Verify production build configuration.
-- [ ] Verify static export output.
+- [x] Verify production build configuration.
+- [x] Verify static export output.
 - [ ] Verify Cloudflare Pages build settings.
 - [ ] Verify production environment behavior.
 - [ ] Verify HTTPS.
 - [ ] Verify PWA installation and offline functionality on the deployed application.
 - [ ] Verify service worker registration and update behavior.
-- [ ] Verify production Content Security Policy.
-- [ ] Verify application version information.
-- [ ] Perform a final functional smoke test.
-- [ ] Review project documentation for consistency.
+- [ ] Verify the deployed Content Security Policy and security headers.
+- [ ] Verify deployed application version information.
+- [ ] Perform a final deployed functional smoke test.
+- [x] Review project documentation for consistency.
 - [ ] Publish the initial production release.
 
 ### Deliverables
@@ -486,7 +503,10 @@ Prepare and deploy the production application through the existing GitHub and Cl
 
 ### Completion Criteria
 
-The application is deployed successfully, accessible over HTTPS, installable where supported, and fully functional under the production configuration.
+The application is deployed successfully, accessible over HTTPS, installable
+where supported, and fully functional under the production configuration.
+These criteria remain incomplete until the outstanding hosted and manual
+acceptance tasks above pass.
 
 ### Phase 11 — Password Actions and Length Range
 
@@ -503,7 +523,7 @@ Keep the primary password actions with the displayed password and provide an
 - [x] Apply stacked narrow-mobile, equal-width intermediate, and 2:1 wider-screen button layouts.
 - [x] Set the default password length to 20 and permanent maximum to 128.
 - [x] Validate the permanent range while preserving existing category and generation behavior.
-- [x] Persist settings using storage schema version 2 without a version-1 migration.
+- [x] Persist settings using schema version 3, preserving valid version-2 preferences; version 1 remains unsupported.
 - [x] Add validation, hook/UI, persistence, and production-export browser tests.
 - [x] Update requirements, architecture, security, UI, and test documentation.
 
@@ -527,7 +547,7 @@ unchanged.
 - [x] Follow live `prefers-color-scheme` changes only while System is selected.
 - [x] Persist theme with the existing preferences in schema version 3 and preserve valid version-2 generator settings.
 - [x] Apply saved/system theme before first paint using a static head bootstrap and the existing generated CSP hashes.
-- [x] Add coordinated accessible palettes, reduced-motion handling, and a compact header selector.
+- [x] Add coordinated accessible palettes, reduced-motion handling, and a compact selector under Additional Options.
 - [x] Add storage, resolution, and production Chromium coverage for selection, reloads, system changes, CSP, and unchanged password generation.
 - [x] Update functional, architecture, security, UI, test, and project documentation.
 
@@ -542,25 +562,32 @@ static-export behavior.
 ## 14. Final MVP Acceptance Criteria
 
 The project is considered complete when all of the following are true:
+Checked items below have local implementation, test, or documentation evidence.
+Offline/PWA lifecycle, accessibility, cross-browser, real-device, hosted
+security/privacy verification, and release acceptance remain outstanding.
 
-- [ ] Users can generate passwords using configurable character categories.
-- [ ] Password generation uses cryptographically secure randomness.
-- [ ] All approved password configuration rules are enforced.
-- [ ] Users can copy generated passwords.
-- [ ] Passwords are never persisted or transmitted by the application.
-- [ ] Preferences persist locally when browser storage is available.
-- [ ] The application remains usable when localStorage is unavailable.
-- [ ] A fresh password is generated on every application initialization.
+- [x] Users can generate passwords using configurable character categories.
+- [x] Password generation uses cryptographically secure randomness.
+- [x] All approved password configuration rules are enforced.
+- [x] Users can copy generated passwords.
+- [x] Passwords are never persisted or transmitted by the application.
+- [x] Preferences persist locally when browser storage is available.
+- [x] The application remains usable when localStorage is unavailable.
+- [x] A fresh password is generated on every application initialization.
 - [ ] The application works offline after required resources are cached.
 - [ ] The application can be installed as a PWA where supported.
 - [ ] Application updates do not interrupt active sessions.
-- [ ] The interface is responsive and accessible.
-- [ ] Expected errors are handled gracefully.
-- [ ] Unexpected rendering failures have a recovery experience.
-- [ ] Automated tests cover core functionality and important user workflows.
-- [ ] Security and privacy requirements have been verified.
-- [ ] The application is deployed successfully to Cloudflare Pages.
-- [ ] Documentation accurately reflects the implemented application.
+- [x] Responsive layouts are implemented and covered at the tested Chromium widths.
+- [ ] Cross-browser and real-device compatibility has been verified.
+- [ ] Keyboard, screen-reader, and accessibility acceptance testing is complete.
+- [x] Expected errors are handled gracefully.
+- [x] Unexpected rendering failures have a recovery experience.
+- [x] Automated tests cover core functionality and important user workflows.
+- [x] Local automated security and privacy checks have been completed.
+- [ ] Known dependency vulnerabilities have been reviewed and addressed or evaluated.
+- [ ] Deployed security and privacy verification is complete.
+- [ ] The final MVP build is deployed successfully to Cloudflare Pages.
+- [x] Documentation accurately reflects the implemented application.
 
 ## 15. Change Management
 

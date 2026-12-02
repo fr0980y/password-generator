@@ -26,7 +26,7 @@ export interface GenerateButtonProps {
  * Renders the primary password generation action.
  *
  * This component does not invoke the password-generation service. Its callback
- * is controlled by the application integration layer in a later phase.
+ * is supplied by the page's application integration hook.
  *
  * @param props - Generate action callback and disabled state.
  * @returns A semantic, keyboard-accessible Generate button.

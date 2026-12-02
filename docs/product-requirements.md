@@ -4,6 +4,7 @@
 **Version:** 1.0  
 **Status:** Approved  
 **Project Type:** Portfolio Demo / Progressive Web Application
+**Last Updated:** December 1, 2026
 
 ---
 
@@ -38,7 +39,9 @@ No specialized technical knowledge should be required.
 
 ## 4. Product Philosophy
 
-- **Privacy by default:** Generated passwords never leave the device.
+- **Privacy by default:** The application generates passwords locally and
+  does not transmit or persist them; clipboard and device security remain
+  outside the application's control.
 - **Minimalism:** Do one thing well rather than becoming a bloated utility.
 - **No unnecessary dependencies:** Keep the application lightweight.
 - **User control:** Let users configure generation behavior.
@@ -98,6 +101,13 @@ Users can configure:
 - Special characters.
 - Exclusion of ambiguous characters.
 - Requirement to include at least one character from each selected category.
+- System, Light, or Dark color theme.
+
+The theme selector is in the Additional Options group. System is the default
+and follows `prefers-color-scheme`, including changes while the application is
+open. Light and Dark are explicit overrides; selecting System resumes following
+the operating-system preference. The theme choice is persisted with the other
+preferences and does not change generator settings or generate a password.
 
 ## 6. Password Generation Requirements
 
@@ -143,6 +153,11 @@ When ambiguous-character exclusion is enabled, exclude:
 - When category inclusion is required, password length must be sufficient to accommodate at least one character from each selected category.
 - Invalid configurations must prevent generation and provide understandable feedback.
 
+With the current minimum length of 8 and at most four categories, every
+in-range length already satisfies the category-count constraint. The generator
+retains this check defensively; it is not a separate user-reachable validation
+case.
+
 ## 8. Settings and Persistence
 
 Browser `localStorage` will be used to persist user preferences.
@@ -157,6 +172,8 @@ Requirements:
 6. Never persist generated passwords or password history.
 7. Never transmit settings to external services.
 8. Version the stored settings structure to identify the supported preference schema.
+9. Use schema version 3. Preserve valid version-2 generator preferences and
+   default their theme to System; version 1 is unsupported.
 
 Only non-sensitive configuration preferences may be persisted.
 
@@ -170,6 +187,9 @@ Include a simple informational section explaining:
 - User preferences are stored locally on the device.
 - The application works offline after being cached.
 - No advertising, analytics, or tracking is used.
+- Copying places the password on the operating-system clipboard. The
+  application cannot control clipboard retention, synchronization, or access
+  by other applications.
 
 ## 10. Future Expansion
 
@@ -267,6 +287,7 @@ The initial release will not include:
 
 ## 14. Guiding Principle
 
-**Your passwords are yours. They never leave your device.**
+**The application generates passwords locally and does not transmit or persist
+them. Clipboard contents and device-level security remain outside its control.**
 
 Password Generator should remain a simple, trustworthy utility that prioritizes security, privacy, and convenience over unnecessary functionality.
